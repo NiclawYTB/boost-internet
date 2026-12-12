@@ -1,6 +1,7 @@
 #Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
 
 function Get-DefaultGateway {
   $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
@@ -21,7 +22,7 @@ function Get-NetworkSummary {
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Boost Internet" Height="740" Width="1080" MinHeight="660" MinWidth="880" WindowStartupLocation="CenterScreen" Background="#0B1018" Foreground="#E8EEF7" FontFamily="Segoe UI">
+ Title="Boost Internet" Height="820" Width="1080" MinHeight="740" MinWidth="880" WindowStartupLocation="CenterScreen" Background="#0B1018" Foreground="#E8EEF7" FontFamily="Segoe UI">
  <Grid Margin="26">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Grid.Row="0" Margin="0,0,0,22">
@@ -31,7 +32,7 @@ function Get-NetworkSummary {
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="#141E2B" CornerRadius="12" Padding="18" Margin="0,0,10,0"><StackPanel><TextBlock Text="PING INTERNET" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" ms" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock Text="Vers 1.1.1.1" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
+   <Border Grid.Column="0" Background="#141E2B" CornerRadius="12" Padding="18" Margin="0,0,10,0"><StackPanel><TextBlock Text="PING INTERNET" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" ms" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
    <Border Grid.Column="1" Background="#141E2B" CornerRadius="12" Padding="18" Margin="5,0"><StackPanel><TextBlock Text="PING PASSERELLE" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="GatewayPing" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" ms" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="GatewaySub" Text="Ta box / ton routeur" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
    <Border Grid.Column="2" Background="#141E2B" CornerRadius="12" Padding="18" Margin="10,0,0,0"><StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" %" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
   </Grid>
@@ -39,7 +40,7 @@ function Get-NetworkSummary {
    <Border Grid.Column="0" Background="#141E2B" CornerRadius="12" Padding="18" Margin="0,0,10,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid Grid.Row="0"><StackPanel><TextBlock Text="Stabilité de la connexion" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Historique du ping Internet · 60 dernières mesures" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel><TextBlock x:Name="ChartScale" Text="— ms" Foreground="#91A0B4" HorizontalAlignment="Right" FontSize="11"/></Grid>
     <Border Grid.Row="1" Background="#0E1722" CornerRadius="8" Margin="0,16,0,12" Padding="8"><Canvas x:Name="PingChart" ClipToBounds="True"/></Border>
-    <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="MINIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MinPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="MOYENNE" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="AvgPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="MAXIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MaxPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel></Grid>
+    <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="MINIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MinPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="MOYENNE" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="AvgPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="MAXIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MaxPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="3"><TextBlock Text="JITTER" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="JitterValue" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel></Grid>
    </Grid></Border>
    <Border Grid.Column="1" Background="#141E2B" CornerRadius="12" Padding="18" Margin="10,0,0,0"><StackPanel>
     <TextBlock Text="Ta connexion" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
@@ -50,6 +51,12 @@ function Get-NetworkSummary {
     <Separator Background="#293747" Margin="0,0,0,16"/>
     <Button x:Name="StartButton" Content="Démarrer la surveillance" Foreground="#07111D" Background="#62D6A5" Padding="15,10" FontWeight="SemiBold" BorderThickness="0"/>
     <Button x:Name="StopButton" Content="Arrêter" Foreground="#E8EEF7" Background="#293747" Padding="15,10" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0" IsEnabled="False"/>
+    <TextBlock Text="CIBLE DE TEST (IP ou domaine)" Foreground="#91A0B4" FontSize="10" FontWeight="Bold" Margin="0,16,0,4"/>
+    <TextBox x:Name="TargetHost" Text="1.1.1.1" Padding="8,6" Background="#0E1722" Foreground="#E8EEF7" BorderBrush="#293747"/>
+    <Button x:Name="GamingButton" Content="Activer le mode Gaming" Foreground="#E8EEF7" Background="#293747" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
+    <Button x:Name="SpeedTestButton" Content="Tester le débit (7 Mo)" Foreground="#07111D" Background="#62D6A5" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
+    <TextBlock x:Name="SpeedResult" Text="Test de débit non lancé" Foreground="#91A0B4" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
+    <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#E8EEF7" Background="#293747" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
     <TextBlock x:Name="LastUpdate" Text="En attente de démarrage" Foreground="#91A0B4" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
    </StackPanel></Border>
   </Grid>
@@ -60,7 +67,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','LastUpdate')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -75,6 +82,10 @@ $c.GatewaySub.Text = if ($gatewayAddress) { "Passerelle : $gatewayAddress" } els
 $script:Samples = New-Object System.Collections.ArrayList
 $script:Sent = 0
 $script:Lost = 0
+$script:GamingMode = $false
+$script:PingTarget = '1.1.1.1'
+$c.InternetSub.Text = 'Cible : ' + $script:PingTarget
+$script:SpeedWorker = New-Object System.ComponentModel.BackgroundWorker
 $script:Worker = New-Object System.ComponentModel.BackgroundWorker
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
@@ -112,12 +123,14 @@ function Draw-PingChart {
 $script:Worker.add_DoWork({
   param($sender,$e)
   $gw=$e.Argument.Gateway
+  $target=$e.Argument.Target
+  $gaming=$e.Argument.Gaming
   $p=New-Object System.Net.NetworkInformation.Ping
   try {
     $im=$null; $is='Unavailable'
-    try {$r=$p.Send('1.1.1.1',900);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
+    try {$timeout=if($gaming){700}else{900};$r=$p.Send($target,$timeout);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
     $gm=$null; $gs='Unavailable'
-    if($gw){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
+    if($gw -and -not $gaming){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
     $e.Result=[pscustomobject]@{Time=Get-Date;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
   } finally {$p.Dispose()}
 })
@@ -136,7 +149,8 @@ $script:Worker.add_RunWorkerCompleted({
     $script:Controls.InternetPing.Text='—'
     $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
   }
-  if($s.GatewayStatus -eq 'Success'){
+  if($script:GamingMode){$script:Controls.GatewayPing.Text='Mode Gaming'}
+  elseif($s.GatewayStatus -eq 'Success'){ 
     $script:Controls.GatewayPing.Text=('{0:N0}' -f $s.GatewayMs)
     $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
   }else{
@@ -151,13 +165,18 @@ $script:Worker.add_RunWorkerCompleted({
     $script:Controls.MinPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Minimum).Minimum))
     $script:Controls.AvgPing.Text=('{0:N1} ms' -f (($valid|Measure-Object -Average).Average))
     $script:Controls.MaxPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Maximum).Maximum))
-  }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D'}
+    $jitter=Get-BoostInternetJitter -Samples @($script:Samples)
+    $script:Controls.JitterValue.Text=if($null -ne $jitter){('{0:N1} ms' -f $jitter)}else{'—'}
+  }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D';$script:Controls.JitterValue.Text='N/D'}
   $script:Controls.LastUpdate.Text=('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
   Draw-PingChart
 })
-$script:Timer.add_Tick({if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress})}})
+$script:Timer.add_Tick({if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}})
 $c.StartButton.add_Click({
   if(-not $script:Timer.IsEnabled){
+    $candidate=$c.TargetHost.Text.Trim()
+    if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\s'){[System.Windows.MessageBox]::Show('Entre une adresse IP ou un nom de domaine valide.','Boost Internet') | Out-Null;return}
+    $script:PingTarget=$candidate;$c.InternetSub.Text='Cible : '+$script:PingTarget
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
     $c.StatusText.Text='Surveillance active'
     $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
@@ -174,6 +193,52 @@ $c.StopButton.add_Click({
   $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
   $c.LastUpdate.Text='Surveillance en pause'
 })
+$c.GamingButton.add_Click({
+  $script:GamingMode = -not $script:GamingMode
+  if($script:GamingMode){
+    $script:Timer.Interval=[TimeSpan]::FromSeconds(1)
+    $c.GamingButton.Content='Désactiver le mode Gaming'
+    $c.GatewayPing.Text='Mode Gaming'
+    $c.StatusText.Text='Mode Gaming actif'
+  }else{
+    $script:Timer.Interval=[TimeSpan]::FromSeconds(2)
+    $c.GamingButton.Content='Activer le mode Gaming'
+    $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Surveillance arrêtée'}
+  }
+})
+$script:SpeedWorker.add_DoWork({
+  param($sender,$e)
+  $e.Result=Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2
+})
+$script:SpeedWorker.add_RunWorkerCompleted({
+  param($sender,$e)
+  $script:Controls.SpeedTestButton.IsEnabled=$true
+  if($e.Error){$script:Controls.SpeedResult.Text='Échec du test : '+$e.Error.Exception.Message;return}
+  $r=$e.Result
+  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps / Up {1:N1} Mbps" -f $r.DownloadMbps,$r.UploadMbps)
+})
+$c.SpeedTestButton.add_Click({
+  if(-not $script:SpeedWorker.IsBusy){
+    $c.SpeedTestButton.IsEnabled=$false
+    $c.SpeedResult.Text='Test en cours... environ 7 Mo de données seront transférés.'
+    $script:SpeedWorker.RunWorkerAsync()
+  }
+})
+$c.ExportButton.add_Click({
+  if($script:Samples.Count -eq 0){
+    [System.Windows.MessageBox]::Show('Lance d’abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
+    return
+  }
+  $desktop=[Environment]::GetFolderPath('Desktop')
+  $path=Join-Path $desktop ('BoostInternet-{0}.csv' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  try{
+    $file=Export-BoostInternetSamples -Samples @($script:Samples) -Path $path
+    [System.Windows.MessageBox]::Show(('Historique exporté : '+$file.FullName),'Boost Internet') | Out-Null
+  }catch{
+    [System.Windows.MessageBox]::Show(('Impossible d’exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
+  }
+})
+
 $c.PingChart.add_SizeChanged({Draw-PingChart})
 $window.add_Closed({$script:Timer.Stop()})
 [void]$window.ShowDialog()
