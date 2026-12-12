@@ -207,12 +207,22 @@ $script:ScoreDescription = New-Object System.Windows.Controls.TextBlock
 $script:ScoreDescription.Text = 'En attente de mesures — lance le diagnostic pour calculer ton score.'
 $script:ScoreDescription.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8FA1B7')
 $script:ScoreDescription.TextWrapping = 'Wrap'; $script:ScoreDescription.Margin = '0,5,0,0'
+$script:ScoreBreakdown = New-Object System.Windows.Controls.TextBlock
+$script:ScoreBreakdown.Text = 'Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+$script:ScoreBreakdown.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#B7C7D8')
+$script:ScoreBreakdown.FontSize = 10; $script:ScoreBreakdown.Margin = '0,12,0,0'
+$script:ScoreAdvice = New-Object System.Windows.Controls.TextBlock
+$script:ScoreAdvice.Text = 'Les conseils apparaîtront après les premières mesures.'
+$script:ScoreAdvice.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+$script:ScoreAdvice.FontSize = 10; $script:ScoreAdvice.TextWrapping = 'Wrap'; $script:ScoreAdvice.Margin = '0,7,0,0'
 $scoreBar = New-Object System.Windows.Controls.ProgressBar
 $scoreBar.Minimum = 0; $scoreBar.Maximum = 100; $scoreBar.Height = 9; $scoreBar.Margin = '0,16,0,0'
 $scoreBar.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
 $script:ScoreBar = $scoreBar
 $scoreLayout.Children.Add($scoreHeading) | Out-Null; $scoreLayout.Children.Add($script:ScoreValue) | Out-Null
-$scoreLayout.Children.Add($script:ScoreDescription) | Out-Null; $scoreLayout.Children.Add($scoreBar) | Out-Null
+$scoreLayout.Children.Add($script:ScoreDescription) | Out-Null
+$scoreLayout.Children.Add($script:ScoreBreakdown) | Out-Null; $scoreLayout.Children.Add($script:ScoreAdvice) | Out-Null
+$scoreLayout.Children.Add($scoreBar) | Out-Null
 $scoreCard.Child = $scoreLayout; $home.Children.Add($scoreCard) | Out-Null
 
 $homeInfo = New-Object System.Windows.Controls.TextBlock
@@ -430,9 +440,21 @@ $script:Worker.add_RunWorkerCompleted({
       $script:ScoreBar.Value = $score
       $rating = if($score -ge 85){'Excellent'}elseif($score -ge 70){'Bon'}elseif($score -ge 50){'Moyen'}else{'À améliorer'}
       $script:ScoreDescription.Text = "$rating · ping moyen $([Math]::Round($avgRecent,1)) ms · jitter $([Math]::Round($jitterRecent,1)) ms · pertes $([Math]::Round($recentLoss,1)) %."
+      $script:ScoreBreakdown.Text = ('Latence : {0:N0}/40 · Jitter : {1:N0}/30 · Pertes : {2:N0}/30' -f $latencyPoints,$jitterPoints,$lossPoints)
+      if($recentLoss -ge 2) {
+        $script:ScoreAdvice.Text = 'Conseil : vérifie le Wi-Fi, rapproche-toi du routeur ou teste en Ethernet si possible.'
+      } elseif($avgRecent -ge 80) {
+        $script:ScoreAdvice.Text = 'Conseil : compare la latence sur Ethernet et Wi-Fi, puis vérifie la charge réseau locale.'
+      } elseif($jitterRecent -ge 20) {
+        $script:ScoreAdvice.Text = 'Conseil : recherche une saturation du réseau local ou des interférences Wi-Fi.'
+      } else {
+        $script:ScoreAdvice.Text = 'Les mesures récentes sont plutôt stables. Refais un test à un autre moment pour comparer.'
+      }
     } else {
       $script:ScoreValue.Text = 'N/D'
       $script:ScoreDescription.Text = 'Pas assez de réponses ICMP pour calculer un score fiable.'
+      $script:ScoreBreakdown.Text = 'Latence : N/D · Jitter : N/D · Pertes : N/D'
+      $script:ScoreAdvice.Text = 'Le serveur ou le réseau peut filtrer les pings ; essaie une autre cible.'
     }
   }
   Draw-PingChart
@@ -446,6 +468,8 @@ $c.StartButton.add_Click({
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
     $script:ScoreValue.Text='— / 100';$script:ScoreBar.Value=0
     $script:ScoreDescription.Text='Collecte en cours — le score sera calculé après plusieurs mesures.'
+    $script:ScoreBreakdown.Text='Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+    $script:ScoreAdvice.Text='Attends quelques mesures pour obtenir un conseil.'
     $c.LossValue.Text='—';$c.LossSub.Text='Collecte en cours'
     $c.MinPing.Text='—';$c.AvgPing.Text='—';$c.MaxPing.Text='—';$c.JitterValue.Text='—'
     $c.ChartScale.Text='En attente'
@@ -579,6 +603,8 @@ $c.ClearHistoryButton.add_Click({
   $script:ScoreValue.Text = '— / 100'
   $script:ScoreBar.Value = 0
   $script:ScoreDescription.Text = 'Historique effacé — relance une mesure pour recalculer le score.'
+  $script:ScoreBreakdown.Text = 'Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+  $script:ScoreAdvice.Text = 'Les conseils apparaîtront après les premières mesures.'
   $c.InternetPing.Text = '—'
   $c.GatewayPing.Text = '—'
   $c.LossValue.Text = '—'
