@@ -9,7 +9,9 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Ping en direct vers une cible personnalisable (par défaut `1.1.1.1`) et vers la passerelle locale.
 - Pertes de paquets, latence minimum / moyenne / maximum et jitter (variation moyenne entre deux mesures réussies consécutives).
 - Graphique des 60 dernières mesures avec grille, échelle et repère de la dernière mesure.
-- Interface sombre retravaillée avec rail de navigation latéral (Vue d’ensemble, Réseau, Outils & tests), cartes de statistiques, panneaux distincts et zone de contenu défilante. Les raccourcis latéraux amènent directement à chaque section.
+- Interface sombre avec quatre pages indépendantes (Accueil, Vue d’ensemble, Réseau, Outils & tests), affichées séparément dans une zone de contenu. La navigation applique une transition d’apparition et conserve les mesures en mémoire lors des changements de page.
+- Page d’accueil avec un bouton « Optimiser maintenant » qui lance le diagnostic de surveillance. Le bouton ne modifie aucun paramètre Windows : il collecte des mesures pour établir un état du réseau.
+- Score de qualité réseau sur 100, calculé après au moins cinq mesures à partir de la latence moyenne, du jitter et du taux de pertes récent. Le score est indicatif, affiché comme indisponible si les réponses ICMP sont insuffisantes, et ne constitue pas une garantie de performance en jeu.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
 - Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
 - Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
@@ -17,7 +19,7 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 
 ## Confidentialité et fonctionnement
 
-- La surveillance est arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance ».
+- La surveillance est arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance » ou « Optimiser maintenant » depuis l'accueil.
 - Le test de débit ne démarre que si l'utilisateur clique sur son bouton.
 - Les pings sont réalisés localement avec ICMP ; le test de débit contacte `speed.cloudflare.com`.
 - Aucune télémétrie permanente, aucun compte et aucun réglage Windows ou réseau ne sont modifiés.
