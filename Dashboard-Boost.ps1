@@ -114,17 +114,31 @@ function Get-NetworkSummary {
        <TextBlock x:Name="LastUpdate" Text="Prêt · Démarre la surveillance pour collecter des mesures." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
       </StackPanel>
      </Border>
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
+       <TextBlock Text="Optimisation" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+       <TextBlock Text="Mesure avant/après, réglages sûrs, tout est annulable." Foreground="#8FA1B7" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,11"/>
+       <Button x:Name="BoostButton" Content="⚡  Booster ma connexion" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" FontWeight="Bold"/>
+       <TextBlock Text="Administrateur · environ 2 min · rapport sur le Bureau" Foreground="#8194AA" FontSize="9" Margin="2,4,0,0"/>
+       <Button x:Name="RevertButton" Content="Annuler les réglages" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
+       <Separator Background="#2A3B4E" Margin="0,15,0,13"/>
+       <TextBlock Text="RAPPORTS (LECTURE SEULE)" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
+       <Button x:Name="DiagButton" Content="Diagnostic réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+       <Button x:Name="FollowButton" Content="Suivi de stabilité (1 min)" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+       <Button x:Name="ReportButton" Content="Ouvrir le dernier rapport" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+      </StackPanel>
+     </Border>
     </StackPanel>
    </Grid>
   </ScrollViewer>
-  <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+  <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="La surveillance est en lecture seule  ·  Seul « Booster » modifie des réglages (annulables)  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
  </Grid>
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -357,6 +371,31 @@ $c.ExportButton.add_Click({
   }catch{
     [System.Windows.MessageBox]::Show(('Impossible d''exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
   }
+})
+
+# --- Outils integres : les scripts sont dans le meme dossier que ce fichier ---
+function Start-ToolWindow {
+  param([string]$Script, [string]$Extra = '', [switch]$Admin)
+  $path = Join-Path $PSScriptRoot $Script
+  if (-not (Test-Path -LiteralPath $path)) { [System.Windows.MessageBox]::Show("Fichier introuvable : $Script",'Boost Internet') | Out-Null; return }
+  $arg = '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $path + '" ' + $Extra + ' & echo. & pause'
+  try {
+    if ($Admin) { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot -Verb RunAs }
+    else { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot }
+  } catch { <# demande administrateur refusee : rien a faire #> }
+}
+$c.BoostButton.add_Click({
+  $msg = 'Le boost mesure ta connexion (environ 2 minutes), puis applique des réglages sûrs : DNS le plus rapide si le gain est net, économie d''énergie de la carte réseau coupée, partage P2P de Windows Update coupé.' + "`n`n" + 'Tout est annulable avec « Annuler les réglages ». Continuer ?'
+  if ([System.Windows.MessageBox]::Show($msg,'Booster ma connexion','YesNo','Question') -eq 'Yes') { Start-ToolWindow -Script 'Boost-Connexion.ps1' -Admin }
+})
+$c.RevertButton.add_Click({ Start-ToolWindow -Script 'Boost-Connexion.ps1' -Extra '-Revert' -Admin })
+$c.DiagButton.add_Click({ Start-ToolWindow -Script 'Diagnostic-Reseau.ps1' })
+$c.FollowButton.add_Click({ Start-ToolWindow -Script 'Suivi-Connexion.ps1' })
+$c.ReportButton.add_Click({
+  $desktop = [Environment]::GetFolderPath('Desktop')
+  $latest = @(Get-ChildItem -LiteralPath $desktop -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Rapport-Boost-Connexion-*.html' -or $_.Name -like 'Diagnostic-Reseau-*.txt' }) | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($latest) { Start-Process -FilePath $latest.FullName }
+  else { [System.Windows.MessageBox]::Show('Aucun rapport trouvé sur le Bureau. Lance d''abord un boost ou un diagnostic.','Boost Internet') | Out-Null }
 })
 
 $c.PingChart.add_SizeChanged({Draw-PingChart})
