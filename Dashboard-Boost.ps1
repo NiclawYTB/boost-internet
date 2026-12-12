@@ -22,7 +22,7 @@ function Get-NetworkSummary {
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Boost Internet" Height="860" Width="1240" MinHeight="720" MinWidth="920" WindowStartupLocation="CenterScreen" Background="#090F18" Foreground="#EAF1FA" FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ Title="Boost Internet" Height="900" Width="1380" MinHeight="720" MinWidth="1080" WindowStartupLocation="CenterScreen" Background="#090F18" Foreground="#EAF1FA" FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
  <Window.Resources>
   <SolidColorBrush x:Key="PanelBrush" Color="#121D2B"/>
   <SolidColorBrush x:Key="PanelAltBrush" Color="#0D1723"/>
@@ -47,9 +47,11 @@ function Get-NetworkSummary {
    <Setter Property="BorderBrush" Value="#304258"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/>
   </Style>
  </Window.Resources>
- <Grid Margin="28">
+ <Grid Margin="22">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Grid.Row="0" Margin="0,0,0,24">
+  <Border Grid.Column="0" Grid.RowSpan="4" Background="#0D1723" BorderBrush="#26384B" BorderThickness="1" CornerRadius="16" Padding="14" Margin="0,0,18,0"><DockPanel LastChildFill="True"><StackPanel DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="3,4,0,0"><Border Background="#173D36" CornerRadius="7" Padding="9,6"><TextBlock Text="BI" Foreground="#65E0B0" FontSize="13" FontWeight="Bold"/></Border><StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="BOOST" Foreground="#EAF1FA" FontSize="12" FontWeight="Bold"/><TextBlock Text="INTERNET" Foreground="#65E0B0" FontSize="9" FontWeight="Bold"/></StackPanel></StackPanel><TextBlock Text="ESPACE DE CONTRÔLE" Foreground="#71869E" FontSize="9" FontWeight="Bold" Margin="4,30,0,10"/><Button x:Name="NavOverview" Content="  ◫   Vue d’ensemble" HorizontalContentAlignment="Left" Background="#173D36" Foreground="#65E0B0" BorderBrush="#285B4F" Margin="0,0,0,7"/><Button x:Name="NavNetwork" Content="  ◉   Réseau" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/><Button x:Name="NavTools" Content="  ⚙   Outils & tests" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/></StackPanel><StackPanel DockPanel.Dock="Bottom" Margin="2,0,2,2"><Border Background="#142333" CornerRadius="10" Padding="11"><StackPanel><TextBlock Text="MODE LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold"/><TextBlock Text="Aucune télémétrie permanente. Les mesures restent sur ton PC." Foreground="#8FA1B7" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Border><TextBlock Text="BOOST INTERNET  ·  BETA" Foreground="#60758D" FontSize="8" FontWeight="Bold" Margin="3,12,0,0"/></StackPanel></DockPanel></Border>
+  <Grid Grid.Column="1" Grid.Row="0" Margin="0,0,0,24">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel>
     <StackPanel Orientation="Horizontal"><Border Background="#173D36" CornerRadius="6" Padding="8,4"><TextBlock Text="BI" Foreground="#65E0B0" FontSize="12" FontWeight="Bold"/></Border><TextBlock Text="BOOST INTERNET" Foreground="#65E0B0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/><TextBlock Text="NETWORK MONITOR" Foreground="#647991" FontSize="10" VerticalAlignment="Center" Margin="9,0,0,0"/></StackPanel>
@@ -60,7 +62,7 @@ function Get-NetworkSummary {
     <StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#8291A5" Margin="0,0,9,0"/><StackPanel><TextBlock x:Name="StatusText" Text="Prêt à démarrer" Foreground="#D7E2EF" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="SURVEILLANCE RÉSEAU" Foreground="#74879D" FontSize="9" Margin="0,3,0,0"/></StackPanel></StackPanel>
    </Border>
   </Grid>
-  <Grid Grid.Row="1" Margin="0,0,0,18">
+  <Grid Grid.Column="1" Grid.Row="1" Margin="0,0,0,18">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
@@ -72,10 +74,10 @@ function Get-NetworkSummary {
     <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
   </Grid>
-  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer x:Name="MainScroll" Grid.Column="1" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid MinHeight="470">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
-    <Border Grid.Column="0" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
+    <Border x:Name="OverviewPanel" Grid.Column="0" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="260"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Grid.Row="0" Margin="0,0,0,15"><StackPanel><TextBlock Text="Stabilité de la connexion" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Évolution du ping · 60 dernières mesures" Foreground="#8FA1B7" FontSize="11" Margin="0,4,0,0"/></StackPanel><Border Background="#1B2C3D" CornerRadius="6" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="ChartScale" Text="En attente" Foreground="#A8B9CC" FontSize="10"/></Border></Grid>
       <Border Grid.Row="1" Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="10" Padding="10"><Canvas x:Name="PingChart" ClipToBounds="True"/></Border>
@@ -89,7 +91,7 @@ function Get-NetworkSummary {
      </Grid>
     </Border>
     <StackPanel Grid.Column="1">
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+     <Border x:Name="NetworkPanel" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
        <TextBlock Text="CARTE RÉSEAU" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,17,0,4"/><TextBlock x:Name="AdapterName" Text="Détection..." FontSize="12" TextWrapping="Wrap"/>
@@ -98,7 +100,7 @@ function Get-NetworkSummary {
        <TextBlock Text="SERVEURS DNS" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="DnsServers" Text="—" FontSize="12" TextWrapping="Wrap"/>
       </StackPanel>
      </Border>
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+     <Border x:Name="ToolsPanel" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <TextBlock Text="Outils de diagnostic" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,13"/>
        <TextBlock Text="CIBLE À TESTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
@@ -117,17 +119,20 @@ function Get-NetworkSummary {
     </StackPanel>
    </Grid>
   </ScrollViewer>
-  <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+  <Grid Grid.Column="1" Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
  </Grid>
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate')) {
+foreach ($name in @('NavOverview','NavNetwork','NavTools','MainScroll','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
+$c.NavOverview.add_Click({ $c.OverviewPanel.BringIntoView(); $c.NavOverview.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#173D36'); $c.NavNetwork.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333'); $c.NavTools.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333') })
+$c.NavNetwork.add_Click({ $c.NetworkPanel.BringIntoView(); $c.NavOverview.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333'); $c.NavNetwork.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#173D36'); $c.NavTools.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333') })
+$c.NavTools.add_Click({ $c.ToolsPanel.BringIntoView(); $c.NavOverview.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333'); $c.NavNetwork.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333'); $c.NavTools.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#173D36') })
 $gatewayAddress = Get-DefaultGateway
 $network = Get-NetworkSummary
 $c.AdapterName.Text = $network.Name
