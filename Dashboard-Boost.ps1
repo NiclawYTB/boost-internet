@@ -26,7 +26,7 @@ function Get-NetworkSummary {
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Grid.Row="0" Margin="0,0,0,22">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <StackPanel><TextBlock Text="BOOST INTERNET" FontSize="12" FontWeight="Bold" Foreground="#62D6A5" CharacterSpacing="180"/><TextBlock Text="Tableau de bord" FontSize="30" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Surveille ta connexion en direct, sans modifier tes réglages." Foreground="#91A0B4" FontSize="13" Margin="0,4,0,0"/></StackPanel>
+   <StackPanel><TextBlock Text="BOOST INTERNET" FontSize="12" FontWeight="Bold" Foreground="#62D6A5"/><TextBlock Text="Tableau de bord" FontSize="30" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Surveille ta connexion en direct, sans modifier tes réglages." Foreground="#91A0B4" FontSize="13" Margin="0,4,0,0"/></StackPanel>
    <Border Grid.Column="1" Background="#172331" CornerRadius="10" Padding="14,9" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#8291A5" Margin="0,0,9,0"/><TextBlock x:Name="StatusText" Text="Surveillance arrêtée" Foreground="#B8C5D6" FontSize="12" VerticalAlignment="Center"/></StackPanel></Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
@@ -99,7 +99,7 @@ function Draw-PingChart {
   for ($i=0;$i -lt $values.Count;$i++) {
     $x=6+(($width-12)*$i/[Math]::Max(1,($values.Count-1)))
     $y=($height-8)-(($values[$i]/$maxValue)*($height-16))
-    [void]$points.Add((New-Object Windows.Point($x,$y)))
+    [void]$points.Add(([Windows.Point]::new($x,$y)))
   }
   $polyline=New-Object Windows.Shapes.Polyline
   $polyline.Points=$points
