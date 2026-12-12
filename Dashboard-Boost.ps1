@@ -198,7 +198,8 @@ function Update-NetworkScore {
     $values.LatencyMs = ($validPings | Measure-Object -Average).Average
     $jitterValue = Get-BoostInternetJitter -Samples @($script:Samples)
     if ($null -ne $jitterValue) { $values.JitterMs = [double]$jitterValue }
-    if ($script:Sent -gt 0) { $values.PacketLossPercent = [Math]::Round(($script:Lost / [double]$script:Sent) * 100, 2) }
+    $windowLost = @($script:Samples | Where-Object { $_.InternetStatus -ne 'Success' }).Count
+    $values.PacketLossPercent = [Math]::Round(($windowLost / [double]$script:Samples.Count) * 100, 2)
   }
   if ($null -ne $script:LatestDownloadMbps) { $values.DownloadMbps = $script:LatestDownloadMbps }
   if ($null -ne $script:LatestUploadMbps) { $values.UploadMbps = $script:LatestUploadMbps }
