@@ -20,7 +20,7 @@ if (-not $MeasureOnly -and -not (Test-Admin)) {
 }
 
 $Domains = 'google.com','youtube.com','amazon.fr','leboncoin.fr','vinted.fr','facebook.com','instagram.com','netflix.com','lemonde.fr','wikipedia.org','twitch.tv','orange.fr'
-$Pages   = 'https://www.wikipedia.org','https://www.lemonde.fr','https://www.amazon.fr','https://www.google.com','https://www.vinted.fr','https://www.leboncoin.fr'
+$Pages   = 'https://www.wikipedia.org','https://www.lemonde.fr','https://www.cloudflare.com','https://www.google.com','https://www.vinted.fr','https://www.orange.fr'
 $DoKey   = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config'
 
 function Get-RealAdapters {
