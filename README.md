@@ -45,9 +45,9 @@ Le rapport aide à repérer un problème local de carte ou de configuration. Il 
 
 ## Tableau de bord (lecture seule)
 
-Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, un graphique des 60 dernières mesures et les informations de la carte réseau. La surveillance démarre uniquement lorsque tu cliques sur le bouton prévu. Aucun réglage n'est modifié et aucune donnée n'est envoyée.
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
 
-La vitesse affichée correspond à la vitesse du lien réseau, pas au débit réel de ta connexion. Les mesures ICMP peuvent être filtrées par certains réseaux. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
+La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
 
 ## Mode test (ne modifie rien)
 
@@ -67,6 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 | `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
 | `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
+| `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
 | `DASHBOARD.md` | Documentation du tableau de bord |
 
 ## Compatibilité
