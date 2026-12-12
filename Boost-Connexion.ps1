@@ -134,13 +134,17 @@ function Invoke-Boost {
         Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -ErrorAction Stop
         Write-Host "  Economie d'energie de la carte desactivee : $($a.Name)"
       }
-    } catch {}
+    } catch {
+      Write-Warning "Impossible de modifier l'economie d'energie de $($a.Name) : $($_.Exception.Message)"
+    }
   }
   try {
     if (-not (Test-Path $DoKey)) { New-Item -Path $DoKey -Force | Out-Null }
     Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value 0 -Type DWord
     Write-Host "  Windows Update n'utilise plus ta connexion pour partager des mises a jour (envoi P2P coupe)."
-  } catch {}
+  } catch {
+    Write-Warning "Impossible de desactiver le partage P2P de Windows Update : $($_.Exception.Message)"
+  }
   Clear-DnsClientCache
   Start-Sleep -Seconds 3
 }
@@ -148,21 +152,44 @@ function Invoke-Boost {
 function Invoke-Restore {
   if (-not (Test-Path $Backup)) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return }
   $bk = Get-Content $Backup -Raw | ConvertFrom-Json
+  $restoreFailed = $false
   foreach ($b in $bk.adapters) {
     $a = Get-NetAdapter -Name $b.name -ErrorAction SilentlyContinue
-    if (-not $a) { Write-Host "  Carte absente, ignoree : $($b.name)"; continue }
-    if ($b.auto -or @($b.dns).Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
-    else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) }
-    if ($b.powerOff -eq 'Enabled') { try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop } catch {} }
-    Write-Host "  Restaure : $($b.name)"
+    if (-not $a) {
+      Write-Warning "Carte absente, restauration en attente : $($b.name)"
+      $restoreFailed = $true
+      continue
+    }
+    try {
+      if ($b.auto -or @($b.dns).Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
+      else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) }
+      Write-Host "  DNS restaure : $($b.name)"
+    } catch {
+      Write-Warning "Impossible de restaurer le DNS de $($b.name) : $($_.Exception.Message)"
+      $restoreFailed = $true
+    }
+    if ($b.powerOff -eq 'Enabled') {
+      try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop }
+      catch {
+        Write-Warning "Impossible de restaurer l'economie d'energie de $($b.name) : $($_.Exception.Message)"
+        $restoreFailed = $true
+      }
+    }
   }
   try {
     if ($bk.doExisted) { Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value ([int]$bk.doMode) -Type DWord }
     else { Remove-ItemProperty -Path $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue }
-  } catch {}
+  } catch {
+    Write-Warning "Impossible de restaurer le mode de partage de Windows Update : $($_.Exception.Message)"
+    $restoreFailed = $true
+  }
   Clear-DnsClientCache
-  Move-Item $Backup ($Backup + '.restaure') -Force
-  Write-Host "Reglages d'origine restaures." -ForegroundColor Green
+  if ($restoreFailed) {
+    Write-Warning "Restauration incomplete. La sauvegarde est conservee pour permettre une nouvelle tentative : $Backup"
+  } else {
+    Move-Item $Backup ($Backup + '.restaure') -Force
+    Write-Host "Tous les reglages sauvegardes ont ete restaures." -ForegroundColor Green
+  }
 }
 
 function Write-Report($b, $a) {
