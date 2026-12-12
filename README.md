@@ -124,4 +124,4 @@ MIT, voir [LICENSE](LICENSE).
 - **Le DNS est testé avant d'être changé** : le script compare le DNS actuel et les trois DNS publics, et ne change rien si l'actuel est déjà aussi rapide.
 - **Contrôle après changement** : si la résolution des sites échoue ou devient plus lente, les anciens DNS sont remis automatiquement.
 - **PC d'entreprise** (joint à un domaine) : le DNS n'est jamais modifié, pour ne pas casser l'accès aux serveurs internes.
-- Le rapport liste ce qui a été appliqué, ce qui ne l'a pas été et pourquoi.
+- Le rapport liste ce qui a été appliqué, ce qui ne l'a pas été et pourquoi, et le comparatif des DNS testés.
