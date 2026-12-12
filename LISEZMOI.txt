@@ -1,0 +1,22 @@
+BOOST CONNEXION - mode d'emploi
+================================
+
+1. Extrais le dossier complet (clic droit > Extraire tout).
+2. Double-clique sur LANCER-Boost.bat et accepte la fenetre administrateur.
+3. Attends environ 2 minutes sans rien telecharger ni regarder de video.
+4. Un rapport avant/apres s'ouvre tout seul (et reste sur ton Bureau).
+
+Ce que ca fait (rien d'autre) :
+- Remplace le DNS lent de ta box par des DNS rapides (Cloudflare 1.1.1.1, Quad9 9.9.9.9).
+- Empeche Windows d'eteindre la carte reseau pour economiser l'energie.
+- Coupe le partage de mises a jour Windows qui utilise ta connexion.
+
+Ce que ca ne fait PAS :
+- Ca n'augmente pas le debit de ton abonnement internet.
+- Aucun virus, aucune installation, aucun programme en arriere-plan.
+
+Pour tout annuler : double-clique sur ANNULER-Boost.bat. Tes anciens reglages
+sont sauvegardes dans sauvegarde-reglages.json (ne pas supprimer ce fichier).
+
+Les resultats dependent de ta box et de l'heure. Si ta connexion repondait
+deja vite, le gain sera faible : le rapport te le dit franchement.

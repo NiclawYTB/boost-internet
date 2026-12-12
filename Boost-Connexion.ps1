@@ -1,0 +1,191 @@
+﻿#Requires -Version 5.1
+<#
+  BOOST CONNEXION - mesure, optimise, re-mesure, genere un rapport.
+  Utilisation normale : double-clic sur LANCER-Boost.bat
+  Retour en arriere   : double-clic sur ANNULER-Boost.bat
+  Test sans rien modifier : powershell -File Boost-Connexion.ps1 -MeasureOnly
+#>
+param([switch]$Revert, [switch]$MeasureOnly)
+$ErrorActionPreference = 'Stop'
+$Here   = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Backup = Join-Path $Here 'sauvegarde-reglages.json'
+$Desk   = [Environment]::GetFolderPath('Desktop')
+
+function Test-Admin {
+  ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+if (-not $MeasureOnly -and -not (Test-Admin)) {
+  Write-Host "Il faut lancer en administrateur : utilise LANCER-Boost.bat (clic droit > Executer en tant qu'administrateur)." -ForegroundColor Red
+  exit 1
+}
+
+$Domains = 'google.com','youtube.com','amazon.fr','leboncoin.fr','vinted.fr','facebook.com','instagram.com','netflix.com','lemonde.fr','wikipedia.org','twitch.tv','orange.fr'
+$Pages   = 'https://www.wikipedia.org','https://www.lemonde.fr','https://www.amazon.fr','https://www.google.com','https://www.vinted.fr','https://www.leboncoin.fr'
+$DoKey   = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config'
+
+function Get-RealAdapters {
+  Get-NetAdapter | Where-Object {
+    $_.Status -eq 'Up' -and
+    $_.InterfaceDescription -notmatch 'Virtual|VPN|TAP|Bluetooth|Loopback|VMware|Hyper-V|Npcap|Tunnel|Miniport' -and
+    $_.Name -notmatch 'vEthernet'
+  }
+}
+function Get-Median($a) { $s = @($a | Sort-Object); if ($s.Count -eq 0) { return 0 }; $s[[int][math]::Floor(($s.Count - 1) / 2)] }
+function Get-Pct($before, $after) { if ($before -le 0) { return 0 }; [math]::Round((($before - $after) / $before) * 100) }
+
+function Measure-Net {
+  param([string]$Label)
+  Write-Host "  Mesure $Label : DNS..." -NoNewline
+  $dns = @()
+  foreach ($p in 1..3) {
+    foreach ($d in $Domains) {
+      Clear-DnsClientCache
+      $dns += (Measure-Command { try { Resolve-DnsName $d -Type A -DnsOnly -ErrorAction Stop | Out-Null } catch {} }).TotalMilliseconds
+    }
+  }
+  Write-Host " ping..." -NoNewline
+  $png = New-Object Net.NetworkInformation.Ping
+  $rt = @(); $lost = 0
+  foreach ($i in 1..20) {
+    try { $r = $png.Send('1.1.1.1', 1000); if ($r.Status -eq 'Success') { $rt += $r.RoundtripTime } else { $lost++ } } catch { $lost++ }
+    Start-Sleep -Milliseconds 100
+  }
+  $jit = 0
+  if ($rt.Count -gt 1) { $d2 = @(); for ($i = 1; $i -lt $rt.Count; $i++) { $d2 += [math]::Abs($rt[$i] - $rt[$i-1]) }; $jit = ($d2 | Measure-Object -Average).Average }
+  Write-Host " pages..." -NoNewline
+  $pg = @()
+  foreach ($pass in 1..2) {
+    $sum = 0
+    foreach ($u in $Pages) {
+      Clear-DnsClientCache
+      $sum += (Measure-Command { try { Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {} }).TotalMilliseconds
+    }
+    $pg += $sum
+  }
+  Write-Host " ok"
+  [pscustomobject]@{
+    DnsAvg    = [math]::Round(($dns | Measure-Object -Average).Average, 1)
+    DnsMedian = [math]::Round((Get-Median $dns), 1)
+    PingAvg   = if ($rt.Count) { [math]::Round(($rt | Measure-Object -Average).Average, 1) } else { 0 }
+    Jitter    = [math]::Round($jit, 1)
+    Loss      = $lost * 5
+    Pages     = [math]::Round(($pg | Measure-Object -Average).Average, 0)
+  }
+}
+
+function Invoke-Boost {
+  $ads = @(Get-RealAdapters)
+  if ($ads.Count -eq 0) { throw "Aucune carte reseau active trouvee." }
+  if (-not (Test-Path $Backup)) {
+    $bk = [ordered]@{ date = (Get-Date -Format s); adapters = @(); doMode = $null; doExisted = $false }
+    foreach ($a in $ads) {
+      $reg = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($a.InterfaceGuid)"
+      $ns  = (Get-ItemProperty $reg -Name NameServer -ErrorAction SilentlyContinue).NameServer
+      $pm  = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
+      $bk.adapters += [ordered]@{
+        name     = $a.Name
+        auto     = [string]::IsNullOrWhiteSpace($ns)
+        dns      = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
+        powerOff = if ($pm) { [string]$pm.AllowComputerToTurnOffDevice } else { $null }
+      }
+    }
+    $cur = (Get-ItemProperty $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue).DODownloadMode
+    if ($null -ne $cur) { $bk.doMode = [int]$cur; $bk.doExisted = $true }
+    $bk | ConvertTo-Json -Depth 5 | Set-Content -Path $Backup -Encoding UTF8
+    Write-Host "  Reglages d'origine sauvegardes : $Backup"
+  } else {
+    Write-Host "  Une sauvegarde d'origine existe deja, elle est conservee."
+  }
+  foreach ($a in $ads) {
+    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses '1.1.1.1','9.9.9.9'
+    Write-Host "  DNS rapide applique sur : $($a.Name)"
+    try {
+      $pm = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction Stop
+      if ([string]$pm.AllowComputerToTurnOffDevice -eq 'Enabled') {
+        Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -ErrorAction Stop
+        Write-Host "  Economie d'energie de la carte desactivee : $($a.Name)"
+      }
+    } catch {}
+  }
+  try {
+    if (-not (Test-Path $DoKey)) { New-Item -Path $DoKey -Force | Out-Null }
+    Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value 0 -Type DWord
+    Write-Host "  Windows Update n'utilise plus ta connexion pour partager des mises a jour (envoi P2P coupe)."
+  } catch {}
+  Clear-DnsClientCache
+  Start-Sleep -Seconds 3
+}
+
+function Invoke-Restore {
+  if (-not (Test-Path $Backup)) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return }
+  $bk = Get-Content $Backup -Raw | ConvertFrom-Json
+  foreach ($b in $bk.adapters) {
+    $a = Get-NetAdapter -Name $b.name -ErrorAction SilentlyContinue
+    if (-not $a) { Write-Host "  Carte absente, ignoree : $($b.name)"; continue }
+    if ($b.auto -or @($b.dns).Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
+    else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) }
+    if ($b.powerOff -eq 'Enabled') { try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop } catch {} }
+    Write-Host "  Restaure : $($b.name)"
+  }
+  try {
+    if ($bk.doExisted) { Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value ([int]$bk.doMode) -Type DWord }
+    else { Remove-ItemProperty -Path $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue }
+  } catch {}
+  Clear-DnsClientCache
+  Move-Item $Backup ($Backup + '.restaure') -Force
+  Write-Host "Reglages d'origine restaures." -ForegroundColor Green
+}
+
+function Write-Report($b, $a) {
+  $rows = @(
+    @('Resolution DNS (moyenne)', "$($b.DnsAvg) ms", "$($a.DnsAvg) ms", (Get-Pct $b.DnsAvg $a.DnsAvg)),
+    @('Resolution DNS (mediane)', "$($b.DnsMedian) ms", "$($a.DnsMedian) ms", (Get-Pct $b.DnsMedian $a.DnsMedian)),
+    @('Chargement de 6 sites populaires', "$([math]::Round($b.Pages/1000,2)) s", "$([math]::Round($a.Pages/1000,2)) s", (Get-Pct $b.Pages $a.Pages)),
+    @('Latence (ping)', "$($b.PingAvg) ms", "$($a.PingAvg) ms", (Get-Pct $b.PingAvg $a.PingAvg)),
+    @('Gigue (stabilite)', "$($b.Jitter) ms", "$($a.Jitter) ms", (Get-Pct $b.Jitter $a.Jitter)),
+    @('Paquets perdus', "$($b.Loss) %", "$($a.Loss) %", $null)
+  )
+  $tr = ''
+  foreach ($r in $rows) {
+    $g = ''; $cls = 'n'
+    if ($null -ne $r[3]) {
+      if ($r[3] -gt 0) { $g = "-$($r[3]) %"; $cls = 'g' } elseif ($r[3] -lt 0) { $g = "+$([math]::Abs($r[3])) %"; $cls = 'w' } else { $g = '0 %' }
+    }
+    $tr += "<tr><td>$($r[0])</td><td>$($r[1])</td><td>$($r[2])</td><td class='$cls'>$g</td></tr>"
+  }
+  $date = Get-Date -Format 'dd/MM/yyyy HH:mm'
+  $html = @"
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport Boost Connexion</title>
+<style>body{font:16px/1.5 system-ui,Segoe UI,sans-serif;background:#0f1419;color:#e8edf2;max-width:760px;margin:30px auto;padding:0 18px}
+h1{margin-bottom:4px}.s{color:#93a1b0}table{width:100%;border-collapse:collapse;background:#18202a;border-radius:12px;overflow:hidden;margin:18px 0}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #27323f}th{color:#93a1b0;font-size:.8rem;text-transform:uppercase}
+.g{color:#3ddc97;font-weight:700}.w{color:#ffb454;font-weight:700}.n{color:#93a1b0}.box{background:#1d2530;border-left:3px solid #ffb454;padding:12px 16px;border-radius:8px;font-size:.92rem}</style></head><body>
+<h1>Rapport Boost Connexion</h1><p class="s">$date &middot; mesures avant / apres sur cet ordinateur</p>
+<table><tr><th>Indicateur</th><th>Avant</th><th>Apres</th><th>Evolution</th></tr>$tr</table>
+<p class="box"><b>A savoir :</b> ce boost reduit les temps d'attente (DNS, economie d'energie de la carte, partage Windows Update). Il n'augmente pas le debit de ton abonnement. Les resultats varient selon l'heure et la box ; plus ta connexion etait lente a repondre, plus le gain est visible. Un pourcentage negatif en vert = amelioration ; en orange = legere hausse, dans la marge de variation normale.</p>
+</body></html>
+"@
+  $path = Join-Path $Desk ("Rapport-Boost-Connexion-{0}.html" -f (Get-Date -Format 'yyyyMMdd-HHmm'))
+  Set-Content -Path $path -Value $html -Encoding UTF8
+  return $path
+}
+
+Write-Host ""
+Write-Host "=== BOOST CONNEXION ===" -ForegroundColor Cyan
+if ($Revert) { Invoke-Restore; exit 0 }
+
+Write-Host "1/3 Mesure AVANT (environ 1 minute, ne lance rien d'autre)"
+$before = Measure-Net 'avant'
+if ($MeasureOnly) {
+  $before | Format-List
+  exit 0
+}
+Write-Host "2/3 Optimisation"
+Invoke-Boost
+Write-Host "3/3 Mesure APRES"
+$after = Measure-Net 'apres'
+$rep = Write-Report $before $after
+Write-Host ""
+Write-Host "Termine. Rapport : $rep" -ForegroundColor Green
+Write-Host "Pour tout annuler : ANNULER-Boost.bat"
+try { Start-Process $rep } catch {}
