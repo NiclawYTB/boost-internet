@@ -37,6 +37,16 @@ Les requêtes DNS et HTTP qui échouent sont comptées séparément et exclues d
 
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
 
+## Vérification automatique du code
+
+Chaque push sur `main` et chaque Pull Request lance une validation Windows PowerShell 5.1 : analyse syntaxique de tous les fichiers PowerShell, puis tests automatisés avec Pester. Les tests couvrent les calculs de médiane (échantillons vides, pairs, impairs et décimaux), les variations en pourcentage, l'affichage des mesures indisponibles et les scripts de lancement/restauration.
+
+Pour lancer les tests localement après avoir installé Pester 5 :
+
+```powershell
+Invoke-Pester -Path ./tests
+```
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -50,6 +60,9 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `LANCER-Boost.bat` | Lance le script en administrateur |
 | `ANNULER-Boost.bat` | Restaure les réglages d'origine |
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
+| `Network-Benchmark.Helpers.psm1` | Fonctions statistiques et formatage testables |
+| `tests/Helpers.Tests.ps1` | Tests automatisés Pester |
+| `.github/workflows/powershell.yml` | Vérification automatique sur GitHub Actions |
 | `LISEZMOI.txt` | Mode d'emploi court |
 
 ## Compatibilité
