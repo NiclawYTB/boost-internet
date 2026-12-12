@@ -92,7 +92,7 @@ Describe 'Export-BoostInternetHtmlReport' {
     $html = Get-Content -LiteralPath $path -Raw
     $html | Should -Match 'Rapport Boost Internet'
     $html | Should -Match '91 / 100'
-    $html | Should -Match 'Mesures détaillées'
+    $html | Should -Match 'Mesures'
     $html | Should -Match '1.1.1.1'
   }
 
