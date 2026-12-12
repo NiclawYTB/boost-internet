@@ -558,5 +558,43 @@ $c.LiveSpeedButton.add_Click({
 })
 $c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
 $c.PingChart.add_SizeChanged({Draw-PingChart})
+# --- Apparition progressive de l'interface (animations WPF natives, sans timer) ---
+function Get-VisualDescendants {
+  param([System.Windows.DependencyObject]$Parent)
+  $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($Parent)
+  for ($i = 0; $i -lt $count; $i++) {
+    $child = [System.Windows.Media.VisualTreeHelper]::GetChild($Parent, $i)
+    $child
+    Get-VisualDescendants -Parent $child
+  }
+}
+
+$window.Opacity = 0
+$window.add_Loaded({
+  # Fondu global court : le contenu apparaît sans bloquer le thread UI.
+  $window.BeginAnimation(
+    [System.Windows.UIElement]::OpacityProperty,
+    ([System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(240)))
+  )
+
+  # Décalage léger des cartes principales pour donner une hiérarchie visuelle.
+  $index = 0
+  foreach ($panel in @(Get-VisualDescendants -Parent $window | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and
+    $_.CornerRadius.TopLeft -ge 10 -and
+    $_.Background -is [System.Windows.Media.SolidColorBrush]
+  })) {
+    $panel.Opacity = 0
+    $panel.RenderTransform = [System.Windows.Media.TranslateTransform]::new(0.0, 9.0)
+    $delay = [TimeSpan]::FromMilliseconds(35 * $index)
+    $fade = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(260))
+    $fade.BeginTime = $delay
+    $move = [System.Windows.Media.Animation.DoubleAnimation]::new(9.0, 0.0, [TimeSpan]::FromMilliseconds(300))
+    $move.BeginTime = $delay
+    $panel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
+    $panel.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $move)
+    $index++
+  }
+})
 $window.add_Closed({ $script:Timer.Stop(); if ($script:SpeedState) { $script:SpeedState.Cancel = $true } })
 [void]$window.ShowDialog()
