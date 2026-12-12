@@ -106,6 +106,12 @@ function Get-NetworkSummary {
        <TextBlock Text="Outils de diagnostic" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,13"/>
        <TextBlock Text="CIBLE À TESTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
        <TextBox x:Name="TargetHost" Text="1.1.1.1"/>
+       <TextBlock Text="FRÉQUENCE DE MESURE" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,12,0,5"/>
+       <ComboBox x:Name="IntervalSelector" SelectedIndex="1" Background="#0A1420" Foreground="#EAF1FA" BorderBrush="#304258" Padding="7,5">
+        <ComboBoxItem Content="1 seconde" Tag="1"/>
+        <ComboBoxItem Content="2 secondes" Tag="2"/>
+        <ComboBoxItem Content="5 secondes" Tag="5"/>
+       </ComboBox>
        <Button x:Name="StartButton" Content="▶  Démarrer la surveillance" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,11,0,0" FontWeight="Bold"/>
        <Button x:Name="StopButton" Content="Arrêter la surveillance" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0" IsEnabled="False"/>
        <Button x:Name="GamingButton" Content="Activer le mode Gaming" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
@@ -132,7 +138,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -279,6 +285,13 @@ $script:DiagnosticsWorker = New-Object System.ComponentModel.BackgroundWorker
 $script:Worker = New-Object System.ComponentModel.BackgroundWorker
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
+$script:SamplingIntervalSeconds = 2
+$c.IntervalSelector.add_SelectionChanged({
+  if(-not $script:GamingMode -and $c.IntervalSelector.SelectedItem) {
+    $script:SamplingIntervalSeconds = [int]$c.IntervalSelector.SelectedItem.Tag
+    $script:Timer.Interval = [TimeSpan]::FromSeconds($script:SamplingIntervalSeconds)
+  }
+})
 
 function Draw-PingChart {
   $canvas = $script:Controls.PingChart
@@ -449,11 +462,13 @@ $c.GamingButton.add_Click({
   $script:GamingMode = -not $script:GamingMode
   if($script:GamingMode){
     $script:Timer.Interval=[TimeSpan]::FromSeconds(1)
+    $c.IntervalSelector.IsEnabled=$false
     $c.GamingButton.Content='Désactiver le mode Gaming'
     $c.GatewayPing.Text='Mode Gaming'
     $c.StatusText.Text='Mode Gaming actif'
   }else{
-    $script:Timer.Interval=[TimeSpan]::FromSeconds(2)
+    $script:Timer.Interval=[TimeSpan]::FromSeconds($script:SamplingIntervalSeconds)
+    $c.IntervalSelector.IsEnabled=$true
     $c.GamingButton.Content='Activer le mode Gaming'
     $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Prêt à démarrer'}
   }
