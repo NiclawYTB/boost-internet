@@ -8,7 +8,7 @@ function Test-BoostInternetSpeed {
     )
     Add-Type -AssemblyName System.Net.Http
     $handler = New-Object System.Net.Http.HttpClientHandler
-    $client = New-Object System.Net.Http.HttpClient($handler)
+    $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [TimeSpan]::FromSeconds(45)
     try {
         $downloadBytes = [long]$DownloadMegabytes * 1MB
