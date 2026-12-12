@@ -131,7 +131,7 @@ $script:Worker.add_DoWork({
     try {$timeout=if($gaming){700}else{900};$r=$p.Send($target,$timeout);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
     $gm=$null; $gs='Unavailable'
     if($gw -and -not $gaming){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
-    $e.Result=[pscustomobject]@{Time=Get-Date;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
+    $e.Result=[pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
   } finally {$p.Dispose()}
 })
 $script:Worker.add_RunWorkerCompleted({
