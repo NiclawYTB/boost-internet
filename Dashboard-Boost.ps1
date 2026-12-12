@@ -183,7 +183,7 @@ $c.StartButton.add_Click({
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
-    if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress})}
+    if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}
   }
 })
 $c.StopButton.add_Click({
