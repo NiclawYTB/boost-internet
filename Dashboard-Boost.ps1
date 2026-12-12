@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
@@ -226,7 +226,7 @@ $c.SpeedTestButton.add_Click({
 })
 $c.ExportButton.add_Click({
   if($script:Samples.Count -eq 0){
-    [System.Windows.MessageBox]::Show('Lance d’abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
+    [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
     return
   }
   $desktop=[Environment]::GetFolderPath('Desktop')
@@ -235,7 +235,7 @@ $c.ExportButton.add_Click({
     $file=Export-BoostInternetSamples -Samples @($script:Samples) -Path $path
     [System.Windows.MessageBox]::Show(('Historique exporté : '+$file.FullName),'Boost Internet') | Out-Null
   }catch{
-    [System.Windows.MessageBox]::Show(('Impossible d’exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
+    [System.Windows.MessageBox]::Show(('Impossible d''exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
   }
 })
 
