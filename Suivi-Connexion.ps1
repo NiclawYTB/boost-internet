@@ -78,8 +78,9 @@ try {
 
 function Get-MonitorStats {
   param([object[]]$Rows, [string]$StatusProperty, [string]$LatencyProperty)
-  $valid = @($Rows | Where-Object { $_.$StatusProperty -eq 'Success' -and $null -ne $_.$LatencyProperty })
-  $lost = $Rows.Count - $valid.Count
+  $attempted = @($Rows | Where-Object { $_.$StatusProperty -ne 'Unavailable' })
+  $valid = @($attempted | Where-Object { $_.$StatusProperty -eq 'Success' -and $null -ne $_.$LatencyProperty })
+  $lost = $attempted.Count - $valid.Count
   $values = @($valid | ForEach-Object { [double]$_.$LatencyProperty } | Sort-Object)
   $average = if ($values.Count) { [math]::Round(($values | Measure-Object -Average).Average, 1) } else { $null }
   $median = if ($values.Count) {
@@ -88,10 +89,10 @@ function Get-MonitorStats {
     else { [math]::Round($values[$middle], 1) }
   } else { $null }
   [pscustomobject]@{
-    Sent = $Rows.Count
+    Sent = $attempted.Count
     Received = $valid.Count
     Lost = $lost
-    LossPercent = if ($Rows.Count) { [math]::Round(($lost / $Rows.Count) * 100, 1) } else { 0 }
+    LossPercent = if ($attempted.Count) { [math]::Round(($lost / $attempted.Count) * 100, 1) } else { $null }
     AverageMs = $average
     MedianMs = $median
     MinimumMs = if ($values.Count) { $values[0] } else { $null }
