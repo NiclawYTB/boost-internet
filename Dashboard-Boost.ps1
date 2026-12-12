@@ -101,6 +101,20 @@ function Get-NetworkSummary {
     <StackPanel Grid.Column="1">
      <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
+       <StackPanel Orientation="Horizontal"><TextBlock Text="Qualité du réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="EN DIRECT" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
+       <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock x:Name="NetworkScore" Text="—" FontSize="42" FontWeight="Bold" Foreground="#A8B9CC" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" x:Name="NetworkScoreLabel" Text="En attente de mesures" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" x:Name="NetworkScoreBar" Minimum="0" Maximum="100" Value="0" Height="7" Margin="0,10,0,0" Foreground="#65E0B0" Background="#26384B" BorderThickness="0"/>
+       </Grid>
+       <TextBlock x:Name="NetworkScoreDetails" Text="Démarre la surveillance pour obtenir un score basé sur la latence, le jitter et les pertes de paquets." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0"/>
+       <TextBlock Text="Score indicatif : ne mesure pas le débit descendant ou montant." Foreground="#687C92" FontSize="9" TextWrapping="Wrap" Margin="0,7,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
        <TextBlock Text="CARTE RÉSEAU" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,17,0,4"/><TextBlock x:Name="AdapterName" Text="Détection..." FontSize="12" TextWrapping="Wrap"/>
        <TextBlock Text="VITESSE DU LIEN" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="LinkSpeed" Text="—" FontSize="12"/>
@@ -139,7 +153,7 @@ function Get-NetworkSummary {
       <StackPanel>
        <TextBlock Text="Optimisation" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
        <TextBlock Text="Mesure avant/après, réglages sûrs, tout est annulable." Foreground="#8FA1B7" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,11"/>
-       <Button x:Name="BoostButton" Content="⚡  Booster ma connexion" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" FontWeight="Bold"/>
+       <Button x:Name="BoostButton" Content="⚡  Optimiser maintenant" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" FontWeight="Bold"/>
        <TextBlock Text="Administrateur · environ 2 min · rapport sur le Bureau" Foreground="#8194AA" FontSize="9" Margin="2,4,0,0"/>
        <Button x:Name="RevertButton" Content="Annuler les réglages" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
        <Separator Background="#2A3B4E" Margin="0,15,0,13"/>
@@ -159,7 +173,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','NetworkScore','NetworkScoreLabel','NetworkScoreBar','NetworkScoreDetails','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -403,6 +417,36 @@ function Complete-LiveSpeed {
   Draw-SpeedChart
 }
 
+function Update-NetworkScore {
+  $successful = @($script:Samples | Where-Object { $null -ne $_.InternetMs })
+  if ($successful.Count -lt 5) {
+    $script:Controls.NetworkScore.Text = '—'
+    $script:Controls.NetworkScoreBar.Value = 0
+    $script:Controls.NetworkScoreLabel.Text = 'Collecte en cours'
+    $script:Controls.NetworkScoreDetails.Text = ('{0}/5 mesures réussies minimum pour établir une première tendance.' -f $successful.Count)
+    return
+  }
+
+  $latencies = @($successful | ForEach-Object { [double]$_.InternetMs })
+  $average = ($latencies | Measure-Object -Average).Average
+  $jitter = Get-BoostInternetJitter -Samples $successful
+  $lossPercent = (($script:Samples.Count - $successful.Count) / [double]$script:Samples.Count) * 100
+
+  $latencyScore = if ($average -le 20) { 100 } elseif ($average -le 50) { 85 } elseif ($average -le 100) { 65 } elseif ($average -le 180) { 45 } else { 25 }
+  $jitterScore = if ($null -eq $jitter) { 50 } elseif ($jitter -le 5) { 100 } elseif ($jitter -le 15) { 80 } elseif ($jitter -le 30) { 60 } else { 35 }
+  $lossScore = if ($lossPercent -eq 0) { 100 } elseif ($lossPercent -le 2) { 85 } elseif ($lossPercent -le 5) { 60 } elseif ($lossPercent -le 10) { 35 } else { 10 }
+  $score = [int][Math]::Round(($latencyScore * 0.5) + ($jitterScore * 0.3) + ($lossScore * 0.2))
+
+  $label = if ($score -ge 90) { 'Excellente stabilité' } elseif ($score -ge 75) { 'Bonne stabilité' } elseif ($score -ge 55) { 'Stabilité moyenne' } elseif ($score -ge 35) { 'Stabilité fragile' } else { 'Connexion instable' }
+  $hex = if ($score -ge 75) { '#65E0B0' } elseif ($score -ge 50) { '#F4C76B' } else { '#FF8585' }
+  $script:Controls.NetworkScore.Text = [string]$score
+  $script:Controls.NetworkScore.Foreground = Get-Brush $hex
+  $script:Controls.NetworkScoreBar.Value = $score
+  $script:Controls.NetworkScoreBar.Foreground = Get-Brush $hex
+  $script:Controls.NetworkScoreLabel.Text = $label
+  $script:Controls.NetworkScoreDetails.Text = ('Ping moy. {0:N1} ms  ·  Jitter {1:N1} ms  ·  Pertes {2:N1} %  ·  {3} mesures' -f $average, $jitter, $lossPercent, $script:Samples.Count)
+}
+
 function Complete-PingSample {
   param($s, $err)
   $script:PingBusy = $false
@@ -450,6 +494,7 @@ function Complete-PingSample {
   }
   $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
   Draw-PingChart
+  Update-NetworkScore
 }
 $script:Timer.add_Tick({ Start-PingMeasure })
 $c.StartButton.add_Click({
