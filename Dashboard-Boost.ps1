@@ -100,6 +100,7 @@ function Get-NetworkSummary {
        <TextBlock Text="ADRESSE IPv4" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="IpAddress" Text="—" FontSize="12" TextWrapping="Wrap"/>
        <TextBlock Text="SERVEURS DNS" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="DnsServers" Text="—" FontSize="12" TextWrapping="Wrap"/>
        <Button x:Name="RefreshNetworkButton" Content="Actualiser les informations réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,14,0,0"/>
+       <TextBlock x:Name="NetworkRefreshStatus" Text="Informations locales détectées au démarrage." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
       </StackPanel>
      </Border>
      <Border x:Name="ToolsPanel" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
@@ -139,7 +140,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -549,9 +550,9 @@ $c.RefreshNetworkButton.add_Click({
     $c.IpAddress.Text = $network.IPv4
     $c.DnsServers.Text = $network.Dns
     $c.GatewaySub.Text = if($gatewayAddress){"Passerelle : $gatewayAddress"}else{'Passerelle non détectée'}
-    $c.LastUpdate.Text = 'Informations de la carte réseau actualisées.'
+    $c.NetworkRefreshStatus.Text = 'Informations de la carte réseau actualisées.'
   } catch {
-    $c.LastUpdate.Text = 'Actualisation impossible : ' + $_.Exception.Message
+    $c.NetworkRefreshStatus.Text = 'Actualisation impossible : ' + $_.Exception.Message
   }
 })
 $c.CopySummaryButton.add_Click({
