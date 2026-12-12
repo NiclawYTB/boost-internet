@@ -35,6 +35,12 @@ Avant puis après, sur la même machine :
 
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
 
+## Comparer les serveurs DNS (lecture seule)
+
+Double-clique sur `TEST-DNS.bat` pour comparer Cloudflare, Google et Quad9 sur plusieurs domaines. Le rapport affiche la moyenne, la médiane et les échecs de résolution. Il est enregistré sur le Bureau.
+
+Ce test interroge directement les serveurs publics et ne change aucun paramètre Windows. Le résultat dépend de ton réseau et du routage : le serveur le plus rapide pendant le test n'est pas forcément le meilleur choix pour la confidentialité ou le filtrage familial/entreprise. Le choix du DNS reste manuel.
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -49,6 +55,8 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `ANNULER-Boost.bat` | Restaure les réglages d'origine |
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
 | `LISEZMOI.txt` | Mode d'emploi court |
+| `TEST-DNS.bat` | Compare les serveurs DNS publics sans modifier Windows |
+| `Test-DNS.ps1` | Mesure les temps de réponse DNS et les échecs |
 
 ## Compatibilité
 
