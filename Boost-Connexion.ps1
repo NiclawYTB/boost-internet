@@ -30,16 +30,7 @@ function Get-RealAdapters {
     $_.Name -notmatch 'vEthernet'
   }
 }
-function Get-Median($a) { $s = @($a | Sort-Object); if ($s.Count -eq 0) { return 0 }; $s[[int][math]::Floor(($s.Count - 1) / 2)] }
-function Get-Pct($before, $after) { if ($before -le 0) { return 0 }; [math]::Round((($before - $after) / $before) * 100) }
-function Get-PctIfAvailable($before, $after) {
-  if ($null -eq $before -or $null -eq $after -or $before -le 0) { return $null }
-  Get-Pct $before $after
-}
-function Format-Milliseconds($value) {
-  if ($null -eq $value) { return 'N/D' }
-  return "$value ms"
-}
+Import-Module (Join-Path $Here 'Network-Benchmark.Helpers.psm1') -Force
 
 function Measure-Net {
   param([string]$Label)
