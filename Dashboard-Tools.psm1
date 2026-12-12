@@ -19,7 +19,7 @@ function Test-BoostInternetSpeed {
         $downloadUri = "https://speed.cloudflare.com/__down?bytes=$downloadBytes"
         $downloadTimer = [Diagnostics.Stopwatch]::StartNew()
         $response = $client.GetAsync($downloadUri, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
-        $response.EnsureSuccessStatusCode()
+        [void]$response.EnsureSuccessStatusCode()
         $stream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
         $buffer = New-Object byte[] 65536
         [long]$received = 0
@@ -36,7 +36,7 @@ function Test-BoostInternetSpeed {
         $content.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/octet-stream')
         $uploadTimer = [Diagnostics.Stopwatch]::StartNew()
         $uploadResponse = $client.PostAsync('https://speed.cloudflare.com/__up', $content).GetAwaiter().GetResult()
-        $uploadResponse.EnsureSuccessStatusCode()
+        [void]$uploadResponse.EnsureSuccessStatusCode()
         $null = $uploadResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
         $uploadTimer.Stop()
         if ($uploadTimer.Elapsed.TotalSeconds -le 0) { throw 'Temps de transfert montant invalide.' }
