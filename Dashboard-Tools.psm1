@@ -78,6 +78,43 @@ function Get-BoostInternetJitter {
     [Math]::Round((($differences | Measure-Object -Average).Average), 2)
 }
 
+function Get-BoostInternetQualityScore {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples)
+    if ($Samples.Count -lt 5) {
+        return [pscustomobject]@{Score=$null;LatencyPoints=$null;JitterPoints=$null;LossPoints=$null;AverageMs=$null;JitterMs=$null;LossPercent=$null;Rating='N/D';Advice='Au moins cinq mesures sont nécessaires.'}
+    }
+    $recent = @($Samples | Select-Object -Last 30)
+    $successful = @($recent | Where-Object {$null -ne $_.InternetMs})
+    if ($successful.Count -lt 3) {
+        return [pscustomobject]@{Score=$null;LatencyPoints=$null;JitterPoints=$null;LossPoints=$null;AverageMs=$null;JitterMs=$null;LossPercent=$null;Rating='N/D';Advice='Pas assez de réponses ICMP ; le réseau ou la cible peut filtrer les pings.'}
+    }
+    $average = [double](($successful | Measure-Object -Property InternetMs -Average).Average)
+    $jitter = Get-BoostInternetJitter -Samples $recent
+    if ($null -eq $jitter) { $jitter = 100 }
+    $loss = 100 * (@($recent | Where-Object {$null -eq $_.InternetMs}).Count / [Math]::Max(1,$recent.Count))
+    $latencyPoints = 40 * [Math]::Max(0,[Math]::Min(1,(150 - $average)/140))
+    $jitterPoints = 30 * [Math]::Max(0,[Math]::Min(1,(50 - $jitter)/48))
+    $lossPoints = 30 * [Math]::Max(0,1-($loss/10))
+    $score = [int][Math]::Round([Math]::Max(0,[Math]::Min(100,$latencyPoints+$jitterPoints+$lossPoints)))
+    $rating = if($score -ge 85){'Excellent'}elseif($score -ge 70){'Bon'}elseif($score -ge 50){'Moyen'}else{'À améliorer'}
+    $advice = if($loss -ge 2){'Vérifie le Wi-Fi, rapproche-toi du routeur ou teste en Ethernet si possible.'}
+        elseif($average -ge 80){'Compare la latence sur Ethernet et Wi-Fi, puis vérifie la charge réseau locale.'}
+        elseif($jitter -ge 20){'Recherche une saturation du réseau local ou des interférences Wi-Fi.'}
+        else{'Les mesures récentes sont plutôt stables. Refais un test à un autre moment pour comparer.'}
+    [pscustomobject]@{
+        Score=$score
+        LatencyPoints=[Math]::Round($latencyPoints,1)
+        JitterPoints=[Math]::Round($jitterPoints,1)
+        LossPoints=[Math]::Round($lossPoints,1)
+        AverageMs=[Math]::Round($average,1)
+        JitterMs=[Math]::Round($jitter,1)
+        LossPercent=[Math]::Round($loss,1)
+        Rating=$rating
+        Advice=$advice
+    }
+}
+
 function Export-BoostInternetSamples {
     [CmdletBinding()]
     param(
@@ -187,4 +224,4 @@ $sampleHtml
     Get-Item -LiteralPath $Path
 }
 
-Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Test-BoostInternetDiagnostics, Export-BoostInternetHtmlReport
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Test-BoostInternetDiagnostics, Export-BoostInternetHtmlReport, Get-BoostInternetQualityScore
