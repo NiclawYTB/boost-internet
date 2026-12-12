@@ -78,6 +78,85 @@ function Get-BoostInternetJitter {
     [Math]::Round((($differences | Measure-Object -Average).Average), 2)
 }
 
+
+function Get-BoostNetworkQuality {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples)
+
+    # Score de qualite reseau (0-100) base sur la fenetre recente.
+    # Le debit n'est volontairement pas inclus : il mesure la capacite, pas la reactivite.
+    $window = @($Samples | Select-Object -Last 60)
+    $valid = @($window | Where-Object { $null -ne $_.InternetMs -and $_.InternetStatus -eq 'Success' })
+    $total = $window.Count
+    if ($total -lt 5 -or $valid.Count -lt 3) {
+        return [pscustomobject]@{
+            Ready = $false; Score = $null; Label = 'Collecte en cours'; Confidence = 'Insuffisante'
+            LatencyMs = $null; JitterMs = $null; LossPercent = $null; SpreadMs = $null
+            Components = $null; Recommendations = @('Collecte au moins 5 mesures valides avant de calculer le score.')
+            SampleCount = $valid.Count; WindowCount = $total
+        }
+    }
+
+    $latencies = @($valid | ForEach-Object { [double]$_.InternetMs } | Sort-Object)
+    $median = $latencies[[int][Math]::Floor(($latencies.Count - 1) / 2)]
+    if (($latencies.Count % 2) -eq 0) {
+        $median = ($latencies[($latencies.Count / 2) - 1] + $latencies[$latencies.Count / 2]) / 2
+    }
+    $p10Index = [int][Math]::Floor(0.10 * ($latencies.Count - 1))
+    $p90Index = [int][Math]::Ceiling(0.90 * ($latencies.Count - 1))
+    $spread = $latencies[$p90Index] - $latencies[$p10Index]
+
+    $deltas = New-Object System.Collections.Generic.List[double]
+    for ($i = 1; $i -lt $window.Count; $i++) {
+        $before = $window[$i - 1]; $after = $window[$i]
+        if ($before.InternetStatus -eq 'Success' -and $after.InternetStatus -eq 'Success' -and $null -ne $before.InternetMs -and $null -ne $after.InternetMs) {
+            $deltas.Add([Math]::Abs([double]$after.InternetMs - [double]$before.InternetMs))
+        }
+    }
+    $jitter = $null
+    if ($deltas.Count) {
+        $orderedDeltas = @($deltas.ToArray() | Sort-Object)
+        $middle = [int][Math]::Floor(($orderedDeltas.Count - 1) / 2)
+        $jitter = if (($orderedDeltas.Count % 2) -eq 0) { ($orderedDeltas[$middle] + $orderedDeltas[$middle + 1]) / 2 } else { $orderedDeltas[$middle] }
+    }
+    $loss = (($total - $valid.Count) / [double]$total) * 100
+
+    # Pondérations : pertes 35, latence 30, jitter 25, dispersion 10.
+    $lossScore = if ($loss -le 0) { 35 } elseif ($loss -le 1) { 30 } elseif ($loss -le 2) { 24 } elseif ($loss -le 5) { 14 } elseif ($loss -le 10) { 5 } else { 0 }
+    $latencyScore = if ($median -le 20) { 30 } elseif ($median -le 40) { 26 } elseif ($median -le 70) { 21 } elseif ($median -le 100) { 15 } elseif ($median -le 150) { 8 } elseif ($median -le 250) { 3 } else { 0 }
+    $jitterScore = if ($null -eq $jitter) { 0 } elseif ($jitter -le 5) { 25 } elseif ($jitter -le 10) { 22 } elseif ($jitter -le 20) { 17 } elseif ($jitter -le 35) { 11 } elseif ($jitter -le 60) { 5 } else { 0 }
+    $spreadScore = if ($spread -le 8) { 10 } elseif ($spread -le 20) { 8 } elseif ($spread -le 40) { 5 } elseif ($spread -le 80) { 2 } else { 0 }
+    $score = [int][Math]::Max(0, [Math]::Min(100, [Math]::Round($lossScore + $latencyScore + $jitterScore + $spreadScore)))
+
+    $label = if ($score -ge 90) { 'Excellent' } elseif ($score -ge 75) { 'Bon' } elseif ($score -ge 55) { 'Correct' } elseif ($score -ge 35) { 'Fragile' } else { 'Faible' }
+    $confidence = if ($valid.Count -ge 20) { 'Élevée' } elseif ($valid.Count -ge 10) { 'Moyenne' } else { 'Faible' }
+    $recommendations = New-Object System.Collections.Generic.List[string]
+
+    if ($loss -gt 2) { $recommendations.Add('Pertes de paquets élevées : vérifie le Wi-Fi ou le câble, puis teste près de la box.') }
+    elseif ($loss -gt 0) { $recommendations.Add('Quelques pertes détectées : relance le test et compare Wi-Fi et Ethernet.') }
+    if ($null -ne $jitter -and $jitter -gt 20) { $recommendations.Add('Gigue élevée : limite les transferts en arrière-plan et vérifie la stabilité du Wi-Fi.') }
+    if ($median -gt 70) { $recommendations.Add('Latence Internet élevée : compare avec la passerelle pour distinguer le réseau local du trajet Internet.') }
+    if ($spread -gt 40) { $recommendations.Add('Latence très variable : répète les mesures à un autre moment, sans téléchargement en cours.') }
+
+    $gatewayValues = @($window | Where-Object { $_.GatewayStatus -eq 'Success' -and $null -ne $_.GatewayMs } | ForEach-Object { [double]$_.GatewayMs } | Sort-Object)
+    if ($gatewayValues.Count -ge 3) {
+        $gatewayMedian = $gatewayValues[[int][Math]::Floor(($gatewayValues.Count - 1) / 2)]
+        if (($gatewayValues.Count % 2) -eq 0) { $gatewayMedian = ($gatewayValues[($gatewayValues.Count / 2) - 1] + $gatewayValues[$gatewayValues.Count / 2]) / 2 }
+        if ($gatewayMedian -gt 15) { $recommendations.Add('La box répond lentement : rapproche-toi du routeur ou essaie Ethernet.') }
+        elseif ($gatewayMedian -le 5 -and $median -gt 70) { $recommendations.Add('La box répond bien mais Internet est lent : le problème semble au-delà du réseau local.') }
+    }
+    if ($recommendations.Count -eq 0) { $recommendations.Add('Rien d’anormal détecté. Garde une surveillance active pour confirmer cette tendance.') }
+
+    [pscustomobject]@{
+        Ready = $true; Score = $score; Label = $label; Confidence = $confidence
+        LatencyMs = [Math]::Round($median, 1); JitterMs = if ($null -ne $jitter) { [Math]::Round($jitter, 1) } else { $null }
+        LossPercent = [Math]::Round($loss, 1); SpreadMs = [Math]::Round($spread, 1)
+        Components = [pscustomobject]@{ Loss = $lossScore; Latency = $latencyScore; Jitter = $jitterScore; Stability = $spreadScore }
+        Recommendations = @($recommendations.ToArray() | Select-Object -First 3)
+        SampleCount = $valid.Count; WindowCount = $total
+    }
+}
+
 function Export-BoostInternetSamples {
     [CmdletBinding()]
     param(
@@ -221,4 +300,4 @@ function Invoke-BoostLiveSpeedTest {
     }
 }
 
-Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Get-BoostSpeedSummary, Invoke-BoostLiveSpeedTest
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Get-BoostNetworkQuality, Export-BoostInternetSamples, Get-BoostSpeedSummary, Invoke-BoostLiveSpeedTest
