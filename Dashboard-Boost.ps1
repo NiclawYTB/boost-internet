@@ -22,48 +22,105 @@ function Get-NetworkSummary {
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Boost Internet" Height="820" Width="1080" MinHeight="740" MinWidth="880" WindowStartupLocation="CenterScreen" Background="#0B1018" Foreground="#E8EEF7" FontFamily="Segoe UI">
- <Grid Margin="26">
+ Title="Boost Internet" Height="860" Width="1240" MinHeight="720" MinWidth="920" WindowStartupLocation="CenterScreen" Background="#090F18" Foreground="#EAF1FA" FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <Window.Resources>
+  <SolidColorBrush x:Key="PanelBrush" Color="#121D2B"/>
+  <SolidColorBrush x:Key="PanelAltBrush" Color="#0D1723"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#8FA1B7"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#65E0B0"/>
+  <Style TargetType="{x:Type Button}">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="13,10"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="#2B3B4E"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type Button}">
+    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#65E0B0"/><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.92"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.78"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.38"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="{x:Type TextBox}">
+   <Setter Property="Background" Value="#0A1420"/><Setter Property="Foreground" Value="#EAF1FA"/><Setter Property="CaretBrush" Value="#65E0B0"/>
+   <Setter Property="BorderBrush" Value="#304258"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="28">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Grid.Row="0" Margin="0,0,0,22">
+  <Grid Grid.Row="0" Margin="0,0,0,24">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <StackPanel><TextBlock Text="BOOST INTERNET" FontSize="12" FontWeight="Bold" Foreground="#62D6A5"/><TextBlock Text="Tableau de bord" FontSize="30" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Surveille ta connexion en direct, sans modifier tes réglages." Foreground="#91A0B4" FontSize="13" Margin="0,4,0,0"/></StackPanel>
-   <Border Grid.Column="1" Background="#172331" CornerRadius="10" Padding="14,9" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#8291A5" Margin="0,0,9,0"/><TextBlock x:Name="StatusText" Text="Surveillance arrêtée" Foreground="#B8C5D6" FontSize="12" VerticalAlignment="Center"/></StackPanel></Border>
+   <StackPanel>
+    <StackPanel Orientation="Horizontal"><Border Background="#173D36" CornerRadius="6" Padding="8,4"><TextBlock Text="BI" Foreground="#65E0B0" FontSize="12" FontWeight="Bold"/></Border><TextBlock Text="BOOST INTERNET" Foreground="#65E0B0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/><TextBlock Text="NETWORK MONITOR" Foreground="#647991" FontSize="10" VerticalAlignment="Center" Margin="9,0,0,0"/></StackPanel>
+    <TextBlock Text="Ton réseau, en temps réel." FontSize="29" FontWeight="SemiBold" Margin="0,9,0,0"/>
+    <TextBlock Text="Surveille la latence, la stabilité et les performances de ta connexion." Foreground="#8FA1B7" FontSize="12" Margin="0,5,0,0"/>
+   </StackPanel>
+   <Border Grid.Column="1" Background="#142333" BorderBrush="#2A3B4E" BorderThickness="1" CornerRadius="10" Padding="15,11" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#8291A5" Margin="0,0,9,0"/><StackPanel><TextBlock x:Name="StatusText" Text="Prêt à démarrer" Foreground="#D7E2EF" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="SURVEILLANCE RÉSEAU" Foreground="#74879D" FontSize="9" Margin="0,3,0,0"/></StackPanel></StackPanel>
+   </Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="#141E2B" CornerRadius="12" Padding="18" Margin="0,0,10,0"><StackPanel><TextBlock Text="PING INTERNET" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" ms" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
-   <Border Grid.Column="1" Background="#141E2B" CornerRadius="12" Padding="18" Margin="5,0"><StackPanel><TextBlock Text="PING PASSERELLE" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="GatewayPing" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" ms" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="GatewaySub" Text="Ta box / ton routeur" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
-   <Border Grid.Column="2" Background="#141E2B" CornerRadius="12" Padding="18" Margin="10,0,0,0"><StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#91A0B4" FontSize="11" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text=" %" Foreground="#91A0B4" FontSize="13" VerticalAlignment="Bottom" Margin="5,0,0,5"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel></Border>
+   <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
+    <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+   </Border>
+   <Border Grid.Column="1" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="5,0">
+    <StackPanel><TextBlock Text="PING PASSERELLE" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="GatewayPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="GatewaySub" Text="Ta box / ton routeur" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+   </Border>
+   <Border Grid.Column="2" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
+    <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+   </Border>
   </Grid>
-  <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="2.1*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
-   <Border Grid.Column="0" Background="#141E2B" CornerRadius="12" Padding="18" Margin="0,0,10,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid Grid.Row="0"><StackPanel><TextBlock Text="Stabilité de la connexion" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Historique du ping Internet · 60 dernières mesures" Foreground="#91A0B4" FontSize="11" Margin="0,4,0,0"/></StackPanel><TextBlock x:Name="ChartScale" Text="— ms" Foreground="#91A0B4" HorizontalAlignment="Right" FontSize="11"/></Grid>
-    <Border Grid.Row="1" Background="#0E1722" CornerRadius="8" Margin="0,16,0,12" Padding="8"><Canvas x:Name="PingChart" ClipToBounds="True"/></Border>
-    <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="MINIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MinPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="MOYENNE" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="AvgPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="MAXIMUM" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="MaxPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel><StackPanel Grid.Column="3"><TextBlock Text="JITTER" Foreground="#91A0B4" FontSize="10"/><TextBlock x:Name="JitterValue" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel></Grid>
-   </Grid></Border>
-   <Border Grid.Column="1" Background="#141E2B" CornerRadius="12" Padding="18" Margin="10,0,0,0"><StackPanel>
-    <TextBlock Text="Ta connexion" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
-    <TextBlock Text="CARTE RÉSEAU" Foreground="#91A0B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="AdapterName" Text="Détection..." FontSize="13" TextWrapping="Wrap" Margin="0,4,0,12"/>
-    <TextBlock Text="VITESSE DU LIEN" Foreground="#91A0B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="LinkSpeed" Text="—" FontSize="13" Margin="0,4,0,12"/>
-    <TextBlock Text="ADRESSE IPv4" Foreground="#91A0B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="IpAddress" Text="—" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,12"/>
-    <TextBlock Text="SERVEURS DNS" Foreground="#91A0B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="DnsServers" Text="—" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,18"/>
-    <Separator Background="#293747" Margin="0,0,0,16"/>
-    <Button x:Name="StartButton" Content="Démarrer la surveillance" Foreground="#07111D" Background="#62D6A5" Padding="15,10" FontWeight="SemiBold" BorderThickness="0"/>
-    <Button x:Name="StopButton" Content="Arrêter" Foreground="#E8EEF7" Background="#293747" Padding="15,10" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0" IsEnabled="False"/>
-    <TextBlock Text="CIBLE DE TEST (IP ou domaine)" Foreground="#91A0B4" FontSize="10" FontWeight="Bold" Margin="0,16,0,4"/>
-    <TextBox x:Name="TargetHost" Text="1.1.1.1" Padding="8,6" Background="#0E1722" Foreground="#E8EEF7" BorderBrush="#293747"/>
-    <Button x:Name="GamingButton" Content="Activer le mode Gaming" Foreground="#E8EEF7" Background="#293747" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
-    <Button x:Name="SpeedTestButton" Content="Tester le débit (7 Mo)" Foreground="#07111D" Background="#62D6A5" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
-    <TextBlock x:Name="SpeedResult" Text="Test de débit non lancé" Foreground="#91A0B4" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
-    <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#E8EEF7" Background="#293747" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Margin="0,8,0,0"/>
-    <TextBlock x:Name="LastUpdate" Text="En attente de démarrage" Foreground="#91A0B4" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
-   </StackPanel></Border>
-  </Grid>
-  <Grid Grid.Row="3" Margin="0,18,0,0"><TextBlock Text="LECTURE SEULE · Aucun réglage Windows modifié · ICMP peut être filtré par certains réseaux." Foreground="#748398" FontSize="10" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  •  BETA" Foreground="#62D6A5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid MinHeight="470">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="260"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid Grid.Row="0" Margin="0,0,0,15"><StackPanel><TextBlock Text="Stabilité de la connexion" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Évolution du ping · 60 dernières mesures" Foreground="#8FA1B7" FontSize="11" Margin="0,4,0,0"/></StackPanel><Border Background="#1B2C3D" CornerRadius="6" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="ChartScale" Text="En attente" Foreground="#A8B9CC" FontSize="10"/></Border></Grid>
+      <Border Grid.Row="1" Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="10" Padding="10"><Canvas x:Name="PingChart" ClipToBounds="True"/></Border>
+      <Grid Grid.Row="2" Margin="0,17,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel><TextBlock Text="MINIMUM" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="MinPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+       <StackPanel Grid.Column="1"><TextBlock Text="MOYENNE" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="AvgPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+       <StackPanel Grid.Column="2"><TextBlock Text="MAXIMUM" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="MaxPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+       <StackPanel Grid.Column="3"><TextBlock Text="JITTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="JitterValue" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+      </Grid>
+      <Border Grid.Row="3" Background="#102A28" CornerRadius="8" Padding="11" Margin="0,17,0,0"><TextBlock Text="CONSEIL  ·  Compare le ping passerelle et le ping Internet pour repérer où la latence apparaît." Foreground="#9BD9C5" FontSize="10" TextWrapping="Wrap"/></Border>
+     </Grid>
+    </Border>
+    <StackPanel Grid.Column="1">
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
+       <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
+       <TextBlock Text="CARTE RÉSEAU" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,17,0,4"/><TextBlock x:Name="AdapterName" Text="Détection..." FontSize="12" TextWrapping="Wrap"/>
+       <TextBlock Text="VITESSE DU LIEN" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="LinkSpeed" Text="—" FontSize="12"/>
+       <TextBlock Text="ADRESSE IPv4" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="IpAddress" Text="—" FontSize="12" TextWrapping="Wrap"/>
+       <TextBlock Text="SERVEURS DNS" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="DnsServers" Text="—" FontSize="12" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Border>
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
+       <TextBlock Text="Outils de diagnostic" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,13"/>
+       <TextBlock Text="CIBLE À TESTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
+       <TextBox x:Name="TargetHost" Text="1.1.1.1"/>
+       <Button x:Name="StartButton" Content="▶  Démarrer la surveillance" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,11,0,0" FontWeight="Bold"/>
+       <Button x:Name="StopButton" Content="Arrêter la surveillance" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0" IsEnabled="False"/>
+       <Button x:Name="GamingButton" Content="Activer le mode Gaming" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+       <Separator Background="#2A3B4E" Margin="0,15,0,13"/>
+       <TextBlock Text="TEST DE DÉBIT" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
+       <Button x:Name="SpeedTestButton" Content="Mesurer le débit (7 Mo)" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,7,0,0" FontWeight="Bold"/>
+       <TextBlock x:Name="SpeedResult" Text="Test non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
+       <TextBlock x:Name="LastUpdate" Text="Prêt · Démarre la surveillance pour collecter des mesures." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </Grid>
+  </ScrollViewer>
+  <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
  </Grid>
 </Window>
-'@
+'@@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
@@ -96,28 +153,67 @@ function Draw-PingChart {
   $width = [Math]::Max(10,$canvas.ActualWidth)
   $height = [Math]::Max(10,$canvas.ActualHeight)
   if ($width -le 10 -or $height -le 10) { return }
-  foreach ($fraction in @(0.25,0.5,0.75)) {
-    $line = New-Object System.Windows.Shapes.Line
-    $line.X1=0; $line.X2=$width; $line.Y1=$height*$fraction; $line.Y2=$height*$fraction
-    $line.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#263445')
-    $line.StrokeThickness=1
-    [void]$canvas.Children.Add($line)
-  }
+
+  $left = 34; $right = 10; $top = 12; $bottom = 22
+  $plotWidth = [Math]::Max(10,$width-$left-$right)
+  $plotHeight = [Math]::Max(10,$height-$top-$bottom)
+  $muted = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#60758D')
+  $gridBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#203247')
+
   $values = @($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
+  $maxValue = 20
+  if ($values.Count -gt 0) { $maxValue = [Math]::Max(20,[Math]::Ceiling((($values | Measure-Object -Maximum).Maximum*1.2)/10)*10) }
+
+  foreach ($fraction in @(0,0.25,0.5,0.75,1)) {
+    $y = $top + ($plotHeight*$fraction)
+    $line = New-Object System.Windows.Shapes.Line
+    $line.X1=$left; $line.X2=($width-$right); $line.Y1=$y; $line.Y2=$y
+    $line.Stroke=$gridBrush; $line.StrokeThickness=1
+    [void]$canvas.Children.Add($line)
+    $label = New-Object System.Windows.Controls.TextBlock
+    $label.Text=('{0:N0}' -f ($maxValue*(1-$fraction)))
+    $label.Foreground=$muted; $label.FontSize=9
+    [System.Windows.Controls.Canvas]::SetLeft($label,0)
+    [System.Windows.Controls.Canvas]::SetTop($label,($y-7))
+    [void]$canvas.Children.Add($label)
+  }
+
+  $startLabel = New-Object System.Windows.Controls.TextBlock
+  $startLabel.Text='ANCIEN'; $startLabel.Foreground=$muted; $startLabel.FontSize=8
+  [System.Windows.Controls.Canvas]::SetLeft($startLabel,$left)
+  [System.Windows.Controls.Canvas]::SetTop($startLabel,($height-15))
+  [void]$canvas.Children.Add($startLabel)
+  $endLabel = New-Object System.Windows.Controls.TextBlock
+  $endLabel.Text='MAINTENANT'; $endLabel.Foreground=$muted; $endLabel.FontSize=8
+  [System.Windows.Controls.Canvas]::SetLeft($endLabel,($width-76))
+  [System.Windows.Controls.Canvas]::SetTop($endLabel,($height-15))
+  [void]$canvas.Children.Add($endLabel)
+
+  $script:Controls.ChartScale.Text = if($values.Count){'ÉCHELLE 0–{0:N0} ms' -f $maxValue}else{'EN ATTENTE'}
   if ($values.Count -lt 2) { return }
-  $maxValue = [Math]::Max(20,(($values | Measure-Object -Maximum).Maximum*1.2))
+
   $points = New-Object System.Windows.Media.PointCollection
   for ($i=0;$i -lt $values.Count;$i++) {
-    $x=6+(($width-12)*$i/[Math]::Max(1,($values.Count-1)))
-    $y=($height-8)-(($values[$i]/$maxValue)*($height-16))
+    $x=$left+($plotWidth*$i/[Math]::Max(1,($values.Count-1)))
+    $y=$top+$plotHeight-(($values[$i]/$maxValue)*$plotHeight)
     [void]$points.Add(([System.Windows.Point]::new($x,$y)))
   }
   $polyline=New-Object System.Windows.Shapes.Polyline
   $polyline.Points=$points
-  $polyline.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+  $polyline.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
   $polyline.StrokeThickness=2.5
+  $polyline.StrokeLineJoin='Round'
   [void]$canvas.Children.Add($polyline)
-  $script:Controls.ChartScale.Text=('Échelle : {0:N0} ms' -f $maxValue)
+
+  $last = $points[$points.Count-1]
+  $marker = New-Object System.Windows.Shapes.Ellipse
+  $marker.Width=8; $marker.Height=8
+  $marker.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+  $marker.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#D8FFF0')
+  $marker.StrokeThickness=1
+  [System.Windows.Controls.Canvas]::SetLeft($marker,($last.X-4))
+  [System.Windows.Controls.Canvas]::SetTop($marker,($last.Y-4))
+  [void]$canvas.Children.Add($marker)
 }
 
 $script:Worker.add_DoWork({
@@ -188,7 +284,7 @@ $c.StartButton.add_Click({
 })
 $c.StopButton.add_Click({
   $script:Timer.Stop()
-  $c.StatusText.Text='Surveillance arrêtée'
+  $c.StatusText.Text='Prêt à démarrer'
   $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
   $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
   $c.LastUpdate.Text='Surveillance en pause'
@@ -203,7 +299,7 @@ $c.GamingButton.add_Click({
   }else{
     $script:Timer.Interval=[TimeSpan]::FromSeconds(2)
     $c.GamingButton.Content='Activer le mode Gaming'
-    $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Surveillance arrêtée'}
+    $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Prêt à démarrer'}
   }
 })
 $script:SpeedWorker.add_DoWork({
