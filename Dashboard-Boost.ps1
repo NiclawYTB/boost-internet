@@ -142,8 +142,34 @@ $script:Lost = 0
 $script:GamingMode = $false
 $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
-$script:SpeedWorker = New-Object System.ComponentModel.BackgroundWorker
-$script:Worker = New-Object System.ComponentModel.BackgroundWorker
+$script:PingBusy = $false
+$script:SpeedBusy = $false
+$script:ModulePath = Join-Path $PSScriptRoot 'Dashboard-Tools.psm1'
+$script:Jobs = New-Object System.Collections.ArrayList
+# Un bloc de script ne peut pas s'executer sur un thread d'arriere-plan .NET (pas de runspace) :
+# les mesures tournent dans un runspace PowerShell dedie, repris par un timer sur le thread de l'interface.
+function Start-AsyncJob {
+  param([string]$Script, [object[]]$Arguments, [scriptblock]$OnDone)
+  $ps = [powershell]::Create()
+  [void]$ps.AddScript($Script)
+  foreach ($a in $Arguments) { [void]$ps.AddArgument($a) }
+  $handle = $ps.BeginInvoke()
+  [void]$script:Jobs.Add([pscustomobject]@{ PS = $ps; Handle = $handle; OnDone = $OnDone })
+}
+$script:PollTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:PollTimer.Interval = [TimeSpan]::FromMilliseconds(150)
+$script:PollTimer.add_Tick({
+  foreach ($job in @($script:Jobs)) {
+    if (-not $job.Handle.IsCompleted) { continue }
+    [void]$script:Jobs.Remove($job)
+    $result = $null; $err = $null
+    try { $result = $job.PS.EndInvoke($job.Handle) | Select-Object -Last 1 } catch { $err = $_.Exception.Message }
+    if (-not $err -and $job.PS.Streams.Error.Count) { $err = $job.PS.Streams.Error[0].ToString() }
+    $job.PS.Dispose()
+    & $job.OnDone $result $err
+  }
+})
+$script:PollTimer.Start()
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
 
@@ -216,25 +242,26 @@ function Draw-PingChart {
   [void]$canvas.Children.Add($marker)
 }
 
-$script:Worker.add_DoWork({
-  param($sender,$e)
-  $gw=$e.Argument.Gateway
-  $target=$e.Argument.Target
-  $gaming=$e.Argument.Gaming
+$script:PingScript = {
+  param($target,$gw,$gaming)
   $p=New-Object System.Net.NetworkInformation.Ping
   try {
     $im=$null; $is='Unavailable'
     try {$timeout=if($gaming){700}else{900};$r=$p.Send($target,$timeout);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
     $gm=$null; $gs='Unavailable'
     if($gw -and -not $gaming){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
-    $e.Result=[pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
+    [pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
   } finally {$p.Dispose()}
-})
-$script:Worker.add_RunWorkerCompleted({
-  param($sender,$e)
-  if($e.Error){$script:Controls.LastUpdate.Text="Erreur de mesure : $($e.Error.Exception.Message)";return}
-  $s=$e.Result
-  [void]$script:Samples.Add($s)
+}
+function Start-PingMeasure {
+  if ($script:PingBusy) { return }
+  $script:PingBusy = $true
+  Start-AsyncJob -Script $script:PingScript.ToString() -Arguments @($script:PingTarget, $gatewayAddress, $script:GamingMode) -OnDone { param($r, $err) Complete-PingSample $r $err }
+}
+function Complete-PingSample {
+  param($s, $err)
+  $script:PingBusy = $false
+  if($err -or -not $s){$script:Controls.LastUpdate.Text="Erreur de mesure : $err";return}  [void]$script:Samples.Add($s)
   while($script:Samples.Count -gt 60){$script:Samples.RemoveAt(0)}
   if($s.InternetStatus -eq 'Success'){
     $script:Sent++
@@ -266,8 +293,8 @@ $script:Worker.add_RunWorkerCompleted({
   }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D';$script:Controls.JitterValue.Text='N/D'}
   $script:Controls.LastUpdate.Text=('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
   Draw-PingChart
-})
-$script:Timer.add_Tick({if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}})
+}
+$script:Timer.add_Tick({ Start-PingMeasure })
 $c.StartButton.add_Click({
   if(-not $script:Timer.IsEnabled){
     $candidate=$c.TargetHost.Text.Trim()
@@ -279,7 +306,7 @@ $c.StartButton.add_Click({
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
-    if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}
+    Start-PingMeasure
   }
 })
 $c.StopButton.add_Click({
@@ -302,22 +329,19 @@ $c.GamingButton.add_Click({
     $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Prêt à démarrer'}
   }
 })
-$script:SpeedWorker.add_DoWork({
-  param($sender,$e)
-  $e.Result=Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2
-})
-$script:SpeedWorker.add_RunWorkerCompleted({
-  param($sender,$e)
+function Complete-SpeedTest {
+  param($r, $err)
+  $script:SpeedBusy = $false
   $script:Controls.SpeedTestButton.IsEnabled=$true
-  if($e.Error){$script:Controls.SpeedResult.Text='Échec du test : '+$e.Error.Exception.Message;return}
-  $r=$e.Result
-  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps / Up {1:N1} Mbps" -f $r.DownloadMbps,$r.UploadMbps)
-})
+  if($err -or -not $r){$script:Controls.SpeedResult.Text='Ã‰chec du test : '+$err;return}
+  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
+}
 $c.SpeedTestButton.add_Click({
-  if(-not $script:SpeedWorker.IsBusy){
+  if(-not $script:SpeedBusy){
+    $script:SpeedBusy=$true
     $c.SpeedTestButton.IsEnabled=$false
     $c.SpeedResult.Text='Test en cours... environ 7 Mo de données seront transférés.'
-    $script:SpeedWorker.RunWorkerAsync()
+    Start-AsyncJob -Script 'param($m) Import-Module $m -Force; Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2' -Arguments @($script:ModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
   }
 })
 $c.ExportButton.add_Click({
