@@ -1,0 +1,79 @@
+#Requires -Version 5.1
+
+function Test-BoostInternetSpeed {
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1,20)][int]$DownloadMegabytes = 5,
+        [ValidateRange(1,10)][int]$UploadMegabytes = 2
+    )
+    Add-Type -AssemblyName System.Net.Http
+    $handler = New-Object System.Net.Http.HttpClientHandler
+    $client = New-Object System.Net.Http.HttpClient($handler)
+    $client.Timeout = [TimeSpan]::FromSeconds(45)
+    try {
+        $downloadBytes = [long]$DownloadMegabytes * 1MB
+        $downloadUri = "https://speed.cloudflare.com/__down?bytes=$downloadBytes"
+        $downloadTimer = [Diagnostics.Stopwatch]::StartNew()
+        $response = $client.GetAsync($downloadUri, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        $response.EnsureSuccessStatusCode()
+        $stream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+        $buffer = New-Object byte[] 65536
+        [long]$received = 0
+        while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) { $received += $read }
+        $stream.Dispose()
+        $response.Dispose()
+        $downloadTimer.Stop()
+        if ($downloadTimer.Elapsed.TotalSeconds -le 0 -or $received -le 0) { throw 'Téléchargement de test vide ou trop rapide pour être mesuré.' }
+        $downloadMbps = ($received * 8 / 1000000) / $downloadTimer.Elapsed.TotalSeconds
+
+        $uploadBytes = [long]$UploadMegabytes * 1MB
+        $payload = New-Object byte[] ([int]$uploadBytes)
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($payload) } finally { $rng.Dispose() }
+        $content = New-Object System.Net.Http.ByteArrayContent(,$payload)
+        $content.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/octet-stream')
+        $uploadTimer = [Diagnostics.Stopwatch]::StartNew()
+        $uploadResponse = $client.PostAsync('https://speed.cloudflare.com/__up', $content).GetAwaiter().GetResult()
+        $uploadResponse.EnsureSuccessStatusCode()
+        $null = $uploadResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        $uploadTimer.Stop()
+        $uploadResponse.Dispose()
+        if ($uploadTimer.Elapsed.TotalSeconds -le 0) { throw 'Temps de transfert montant invalide.' }
+        $uploadMbps = ($uploadBytes * 8 / 1000000) / $uploadTimer.Elapsed.TotalSeconds
+
+        [pscustomobject]@{
+            DownloadMbps = [Math]::Round($downloadMbps, 2)
+            UploadMbps = [Math]::Round($uploadMbps, 2)
+            DownloadBytes = $received
+            UploadBytes = $uploadBytes
+            DownloadSeconds = [Math]::Round($downloadTimer.Elapsed.TotalSeconds, 2)
+            UploadSeconds = [Math]::Round($uploadTimer.Elapsed.TotalSeconds, 2)
+            Server = 'Cloudflare speed.cloudflare.com'
+            TestedAt = Get-Date
+        }
+    }
+    finally { $client.Dispose(); $handler.Dispose() }
+}
+
+function Get-BoostInternetJitter {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object[]]$Samples)
+    $values = @($Samples | Where-Object { $null -ne $_.InternetMs } | ForEach-Object { [double]$_.InternetMs })
+    if ($values.Count -lt 2) { return $null }
+    $differences = for ($i = 1; $i -lt $values.Count; $i++) { [Math]::Abs($values[$i] - $values[$i - 1]) }
+    [Math]::Round((($differences | Measure-Object -Average).Average), 2)
+}
+
+function Export-BoostInternetSamples {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object[]]$Samples,
+        [Parameter(Mandatory)][string]$Path
+    )
+    if ($Samples.Count -eq 0) { throw 'Aucune mesure à exporter.' }
+    $Samples | Select-Object Time, InternetMs, InternetStatus, GatewayMs, GatewayStatus |
+        Export-Csv -LiteralPath $Path -NoTypeInformation -Encoding UTF8
+    Get-Item -LiteralPath $Path
+}
+
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples
