@@ -75,3 +75,32 @@ Describe 'Test-BoostInternetSpeed input limits' {
     { Test-BoostInternetSpeed -UploadMegabytes 11 } | Should -Throw
   }
 }
+
+Describe 'Get-BoostSpeedSummary' {
+  It 'ecarte le demarrage et calcule le debit soutenu en MB/s' {
+    # 0-2 s : 1 MB/s (montee en puissance), puis 10 MB/s constant jusqu a 10 s
+    $points = @(
+      [pscustomobject]@{ T = 0.0;  Bytes = 0 },
+      [pscustomobject]@{ T = 1.0;  Bytes = 1000000 },
+      [pscustomobject]@{ T = 2.0;  Bytes = 2000000 },
+      [pscustomobject]@{ T = 4.0;  Bytes = 22000000 },
+      [pscustomobject]@{ T = 6.0;  Bytes = 42000000 },
+      [pscustomobject]@{ T = 8.0;  Bytes = 62000000 },
+      [pscustomobject]@{ T = 10.0; Bytes = 82000000 }
+    )
+    $r = Get-BoostSpeedSummary -Points $points -WarmupSeconds 2
+    $r.AverageMBs | Should -Be 10
+    $r.AverageMbits | Should -Be 80
+    $r.PeakMBs | Should -BeGreaterOrEqual 10
+    $r.TotalMB | Should -Be 82
+    $r.Seconds | Should -Be 10
+  }
+  It 'renvoie null sans assez de points' {
+    Get-BoostSpeedSummary -Points @() | Should -BeNullOrEmpty
+    Get-BoostSpeedSummary -Points @([pscustomobject]@{ T = 0.0; Bytes = 0 }) | Should -BeNullOrEmpty
+  }
+  It 'utilise toute la duree si le test est plus court que le demarrage' {
+    $points = @([pscustomobject]@{ T = 0.0; Bytes = 0 }, [pscustomobject]@{ T = 1.0; Bytes = 5000000 })
+    (Get-BoostSpeedSummary -Points $points -WarmupSeconds 2).AverageMBs | Should -Be 5
+  }
+}
