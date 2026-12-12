@@ -30,7 +30,7 @@ function Test-BoostInternetSpeed {
         $payload = New-Object byte[] ([int]$uploadBytes)
         $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
         try { $rng.GetBytes($payload) } finally { $rng.Dispose() }
-        $content = New-Object System.Net.Http.ByteArrayContent(,$payload)
+        $content = [System.Net.Http.ByteArrayContent]::new([byte[]]$payload)
         $content.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/octet-stream')
         $uploadTimer = [Diagnostics.Stopwatch]::StartNew()
         $uploadResponse = $client.PostAsync('https://speed.cloudflare.com/__up', $content).GetAwaiter().GetResult()
@@ -58,9 +58,15 @@ function Test-BoostInternetSpeed {
 function Get-BoostInternetJitter {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object[]]$Samples)
-    $values = @($Samples | Where-Object { $null -ne $_.InternetMs } | ForEach-Object { [double]$_.InternetMs })
-    if ($values.Count -lt 2) { return $null }
-    $differences = for ($i = 1; $i -lt $values.Count; $i++) { [Math]::Abs($values[$i] - $values[$i - 1]) }
+    $differences = New-Object System.Collections.Generic.List[double]
+    for ($i = 1; $i -lt $Samples.Count; $i++) {
+        $previous = $Samples[$i - 1].InternetMs
+        $current = $Samples[$i].InternetMs
+        if ($null -ne $previous -and $null -ne $current) {
+            $differences.Add([Math]::Abs([double]$current - [double]$previous))
+        }
+    }
+    if ($differences.Count -eq 0) { return $null }
     [Math]::Round((($differences | Measure-Object -Average).Average), 2)
 }
 
