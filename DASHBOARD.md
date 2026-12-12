@@ -15,6 +15,8 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
 - Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
 - Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
+- Diagnostic DNS et HTTPS séparé, exécuté en arrière-plan : mesure le temps de résolution du nom `www.cloudflare.com` et vérifie l'accès à une URL HTTPS. Le temps DNS peut être influencé par le cache système ; ce n'est pas une mesure directe du temps de réponse isolé du serveur DNS.
+- Génération d'un rapport HTML local avec synthèse, score disponible et détail des mesures de la session. Le fichier est créé sur le Bureau uniquement à la demande.
 - Export CSV de l'historique des mesures sur le Bureau.
 
 ## Confidentialité et fonctionnement
@@ -23,7 +25,7 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Le test de débit ne démarre que si l'utilisateur clique sur son bouton.
 - Les pings sont réalisés localement avec ICMP ; le test de débit contacte `speed.cloudflare.com`.
 - Aucune télémétrie permanente, aucun compte et aucun réglage Windows ou réseau ne sont modifiés.
-- L'historique reste en mémoire pendant la session et n'est écrit sur disque que lorsque l'utilisateur demande l'export CSV.
+- L'historique reste en mémoire pendant la session et n'est écrit sur disque que lorsque l'utilisateur demande l'export CSV ou la génération du rapport HTML.
 - Le bouton « Arrêter » interrompt les mesures de ping.
 - Certains routeurs, pare-feu ou fournisseurs filtrent ICMP. Un échec de ping ne prouve donc pas à lui seul une panne Internet.
 - Le débit mesuré dépend du serveur de test, de la charge réseau et de l'heure. Ce n'est pas une garantie du débit disponible dans les jeux.
