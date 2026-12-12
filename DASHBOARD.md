@@ -13,7 +13,7 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Page d’accueil avec un bouton « Optimiser maintenant » qui lance le diagnostic de surveillance. Le bouton ne modifie aucun paramètre Windows : il collecte des mesures pour établir un état du réseau.
 - Score de qualité réseau sur 100, calculé après au moins cinq mesures à partir de la latence moyenne, du jitter et du taux de pertes récent. Le score est indicatif, affiché comme indisponible si les réponses ICMP sont insuffisantes, et ne constitue pas une garantie de performance en jeu.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
-- Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
+- Fréquence de surveillance réglable (1, 2 ou 5 secondes) ; le mode Gaming force temporairement un intervalle de 1 seconde et désactive le sélecteur jusqu'à sa désactivation.
 - Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
 - Diagnostic DNS et HTTPS séparé, exécuté en arrière-plan : mesure le temps de résolution du nom `www.cloudflare.com` et vérifie l'accès à une URL HTTPS. Le temps DNS peut être influencé par le cache système ; ce n'est pas une mesure directe du temps de réponse isolé du serveur DNS.
 - Génération d'un rapport HTML local avec synthèse, score disponible et détail des mesures de la session. Le fichier est créé sur le Bureau uniquement à la demande.
