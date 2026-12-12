@@ -77,6 +77,8 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
 | `LISEZMOI.txt` | Mode d'emploi court |
 | `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
+| `Diagnostic-Intelligent.ps1` | Diagnostic guidé Wi-Fi/Ethernet, passerelle et DNS |
+| `Network-Diagnostics.psm1` | Moteur de diagnostic réseau en lecture seule |
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 | `SUIVRE-Connexion.bat` | Lance le suivi de stabilité (1 minute, lecture seule) |
 | `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |
