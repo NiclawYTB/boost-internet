@@ -45,7 +45,9 @@ jobs:
             Register-PSRepository -Default
           }
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -Scope CurrentUser -SkipPublisherCheck
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
+          Import-PackageProvider -Name NuGet -Force | Out-Null
+          Install-Module -Name Pester -MinimumVersion 5.0.0 -Repository PSGallery -Force -Scope CurrentUser -SkipPublisherCheck -Confirm:$false
 
       - name: Run unit and launcher tests
         shell: powershell
