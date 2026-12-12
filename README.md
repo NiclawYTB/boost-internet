@@ -58,7 +58,7 @@ Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la
 
 ## Tableau de bord (lecture seule)
 
-Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Le tableau de bord calcule aussi un score réseau sur 100 à partir de la latence, du jitter, des pertes et, après le test volontaire, des débits descendant et montant. Il affiche la couverture des mesures et des recommandations ciblées. Le test de débit via Cloudflare et l'export CSV restent disponibles uniquement au clic. Détails dans [SCORE-QUALITE-RESEAU.md](docs/SCORE-QUALITE-RESEAU.md).
 
 La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
 
@@ -86,6 +86,7 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
 | `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
 | `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
+| `Network-Quality.psm1` | Score réseau pondéré et recommandations |
 | `DASHBOARD.md` | Documentation du tableau de bord |
 | `launcher/BoostInternet.cs` | Source du lanceur `BoostInternet.exe` |
 | `Build-Exe.ps1` | Reconstruit l'exe avec le compilateur C# de Windows |
