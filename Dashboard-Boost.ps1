@@ -13,6 +13,7 @@ function Get-Brush([string]$Hex) {
 }
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'Network-Quality.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'Benchmark-History.psm1') -Force
 
 function Get-DefaultGateway {
   $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
@@ -217,6 +218,7 @@ function Update-NetworkScore {
   $script:LatestNetworkQuality = $quality
 }
 $script:ModulePath = Join-Path $PSScriptRoot 'Dashboard-Tools.psm1'
+$script:BenchmarkModulePath = Join-Path $PSScriptRoot 'Benchmark-History.psm1'
 $script:Jobs = New-Object System.Collections.ArrayList
 # Un bloc de script ne peut pas s'executer sur un thread d'arriere-plan .NET (pas de runspace) :
 # les mesures tournent dans un runspace PowerShell dedie, repris par un timer sur le thread de l'interface.
@@ -529,7 +531,8 @@ function Complete-SpeedTest {
   $script:SpeedBusy = $false
   $script:Controls.SpeedTestButton.IsEnabled=$true
   if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
-  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
+  $result = if ($r.Result) { $r.Result } else { $r }
+  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps (médiane, {1:N1}-{2:N1})`nUp {3:N1} Mbps (médiane, {4:N1}-{5:N1})`n{6} passages • historique sauvegardé" -f $result.DownloadMbps,$result.DownloadMinMbps,$result.DownloadMaxMbps,$result.UploadMbps,$result.UploadMinMbps,$result.UploadMaxMbps,$result.Runs)
   $script:LatestDownloadMbps = [double]$r.DownloadMbps
   $script:LatestUploadMbps = [double]$r.UploadMbps
   Update-NetworkScore
@@ -538,8 +541,8 @@ $c.SpeedTestButton.add_Click({
   if(-not $script:SpeedBusy){
     $script:SpeedBusy=$true
     $c.SpeedTestButton.IsEnabled=$false
-    $c.SpeedResult.Text='Test en cours... environ 7 Mo de données seront transférés.'
-    Start-AsyncJob -Script 'param($m) Import-Module $m -Force; Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2' -Arguments @($script:ModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
+    $c.SpeedResult.Text='3 passages en cours... environ 39 Mo de données seront transférés.'
+    Start-AsyncJob -Script 'param($m,$b) Import-Module $m -Force; Import-Module $b -Force; Invoke-BoostReliableBenchmark -Runs 3 -DownloadMegabytes 10 -UploadMegabytes 3' -Arguments @($script:ModulePath,$script:BenchmarkModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
   }
 })
 $c.ExportButton.add_Click({
@@ -599,5 +602,43 @@ $c.LiveSpeedButton.add_Click({
 })
 $c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
 $c.PingChart.add_SizeChanged({Draw-PingChart})
+# --- Apparition progressive de l'interface (animations WPF natives, sans timer) ---
+function Get-VisualDescendants {
+  param([System.Windows.DependencyObject]$Parent)
+  $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($Parent)
+  for ($i = 0; $i -lt $count; $i++) {
+    $child = [System.Windows.Media.VisualTreeHelper]::GetChild($Parent, $i)
+    $child
+    Get-VisualDescendants -Parent $child
+  }
+}
+
+$window.Opacity = 0
+$window.add_Loaded({
+  # Fondu global court : le contenu apparaît sans bloquer le thread UI.
+  $window.BeginAnimation(
+    [System.Windows.UIElement]::OpacityProperty,
+    ([System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(240)))
+  )
+
+  # Décalage léger des cartes principales pour donner une hiérarchie visuelle.
+  $index = 0
+  foreach ($panel in @(Get-VisualDescendants -Parent $window | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and
+    $_.CornerRadius.TopLeft -ge 10 -and
+    $_.Background -is [System.Windows.Media.SolidColorBrush]
+  })) {
+    $panel.Opacity = 0
+    $panel.RenderTransform = [System.Windows.Media.TranslateTransform]::new(0.0, 9.0)
+    $delay = [TimeSpan]::FromMilliseconds(35 * $index)
+    $fade = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(260))
+    $fade.BeginTime = $delay
+    $move = [System.Windows.Media.Animation.DoubleAnimation]::new(9.0, 0.0, [TimeSpan]::FromMilliseconds(300))
+    $move.BeginTime = $delay
+    $panel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
+    $panel.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $move)
+    $index++
+  }
+})
 $window.add_Closed({ $script:Timer.Stop(); if ($script:SpeedState) { $script:SpeedState.Cancel = $true } })
 [void]$window.ShowDialog()

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Score de qualité réseau explicable.
   Les métriques absentes sont exclues puis les poids restants sont renormalisés.
@@ -110,7 +110,7 @@ function Get-BoostNetworkQuality {
     $downloadMetric = $metrics | Where-Object Name -eq 'Download' | Select-Object -First 1
     $uploadMetric = $metrics | Where-Object Name -eq 'Upload' | Select-Object -First 1
 
-    if ($lossMetric -and $lossMetric.Value -gt 1) { $recommendations.Add('Pertes de paquets : vérifie d’abord le Wi-Fi, les câbles et la stabilité de la box. Recommence le test pour confirmer.') }
+    if ($lossMetric -and $lossMetric.Value -gt 1) { $recommendations.Add('Pertes de paquets : vérifie d''abord le Wi-Fi, les câbles et la stabilité de la box. Recommence le test pour confirmer.') }
     if ($jitterMetric -and $jitterMetric.Value -gt 15) { $recommendations.Add('Jitter élevé : une connexion instable peut gêner les jeux et les appels. Teste près de la box ou en Ethernet pour comparer.') }
     if ($latencyMetric -and $latencyMetric.Value -gt 50) {
         if ($PSBoundParameters.ContainsKey('GatewayLatencyMs') -and $GatewayLatencyMs -ge 0 -and ($LatencyMs - $GatewayLatencyMs) -gt 20) {
