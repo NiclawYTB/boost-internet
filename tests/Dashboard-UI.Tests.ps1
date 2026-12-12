@@ -16,7 +16,7 @@ Describe 'Dashboard XAML structure' {
   }
 
   It 'contains all controls required by the diagnostic and export handlers' {
-    foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','StartButton','StopButton','GamingButton','SpeedTestButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
+    foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','StartButton','StopButton','IntervalSelector','GamingButton','SpeedTestButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
       $script:DashboardXaml.SelectSingleNode("//*[@x:Name='$name']", $script:Ns) | Should -Not -BeNullOrEmpty
     }
   }
