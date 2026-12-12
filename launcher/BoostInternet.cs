@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Boost Internet")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 static class Program
 {
@@ -114,7 +114,7 @@ class MainForm : Form
         AddButton(5, "Ouvrir le dernier rapport", "Ouvre le rapport le plus recent depuis le Bureau", delegate { Program.OpenLatestReport(); });
 
         LinkLabel link = new LinkLabel();
-        link.Text = "Boost Internet 1.1.0 - github.com/NiclawYTB/boost-internet";
+        link.Text = "Boost Internet 1.2.0 - github.com/NiclawYTB/boost-internet";
         link.Font = new Font("Segoe UI", 8.5f);
         link.SetBounds(22, 474, 400, 18);
         link.LinkClicked += delegate { Process.Start("https://github.com/NiclawYTB/boost-internet"); };
