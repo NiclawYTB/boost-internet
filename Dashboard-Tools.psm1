@@ -94,6 +94,7 @@ function Export-BoostInternetSamples {
 function Test-BoostInternetDiagnostics {
     [CmdletBinding()]
     param([string]$HostName = 'www.cloudflare.com')
+    Add-Type -AssemblyName System.Net.Http
     $dnsWatch = [Diagnostics.Stopwatch]::StartNew()
     $dnsStatus = 'Success'
     $addresses = @()
