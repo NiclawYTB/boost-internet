@@ -220,7 +220,7 @@ $homeInfo.Text = 'Le score est calculé localement à partir des mesures récent
 $homeInfo.TextWrapping = 'Wrap'; $homeInfo.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8194AA'); $homeInfo.Margin = '3,4,10,0'
 $home.Children.Add($homeInfo) | Out-Null
 
-$overviewPage = New-DashboardPage 'Vue d’ensemble' 'Historique et stabilité de la connexion.'
+$overviewPage = New-DashboardPage 'Vue d''ensemble' 'Historique et stabilité de la connexion.'
 $networkPage = New-DashboardPage 'Réseau' 'Informations détectées sur ta connexion locale.'
 $toolsPage = New-DashboardPage 'Outils & tests' 'Lance des mesures complémentaires et exporte les résultats.'
 $c.OverviewPanel.Margin = '0,0,10,0'; $c.OverviewPanel.HorizontalAlignment = 'Stretch'
