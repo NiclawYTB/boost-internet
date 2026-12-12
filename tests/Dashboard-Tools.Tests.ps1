@@ -10,6 +10,7 @@ Describe 'Dashboard helper module' {
     Get-Command Export-BoostInternetSamples -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Test-BoostInternetDiagnostics -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Export-BoostInternetHtmlReport -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Get-BoostInternetQualityScore -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
   }
 }
 
@@ -97,5 +98,44 @@ Describe 'Export-BoostInternetHtmlReport' {
 
   It 'rejects an empty session' {
     { Export-BoostInternetHtmlReport -Samples @() -Path (Join-Path $TestDrive 'empty.html') } | Should -Throw '*Aucune mesure*'
+  }
+}
+
+
+Describe 'Get-BoostInternetQualityScore' {
+  It 'waits for at least five samples' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=15}
+    )
+    (Get-BoostInternetQualityScore -Samples $samples).Score | Should -BeNullOrEmpty
+  }
+
+  It 'returns a bounded score and a transparent component breakdown' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=15}
+      [pscustomobject]@{InternetMs=14}
+    )
+    $result = Get-BoostInternetQualityScore -Samples $samples
+    $result.Score | Should -BeGreaterOrEqual 0
+    $result.Score | Should -BeLessOrEqual 100
+    ($result.LatencyPoints + $result.JitterPoints + $result.LossPoints) | Should -BeGreaterThan 0
+    $result.Advice | Should -Not -BeNullOrEmpty
+  }
+
+  It 'does not invent a score when most recent pings fail' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+    )
+    (Get-BoostInternetQualityScore -Samples $samples).Score | Should -BeNullOrEmpty
   }
 }
