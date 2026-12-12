@@ -29,8 +29,8 @@ Aucun tweak TCP « magique », aucune installation, aucun programme en arrière-
 
 Avant puis après, sur la même machine :
 
-- résolution DNS (12 sites × 3 passes, cache vidé à chaque test) : moyenne et médiane
-- chargement de 6 sites populaires
+- résolution DNS (12 sites × 3 passes, cache vidé à chaque test) : moyenne, médiane et nombre d'échecs
+- temps moyen de réponse HTTP de 6 sites, avec nombre de réponses réussies et d'échecs (ce n'est pas un chargement complet de page dans un navigateur)
 - latence, gigue et pertes de paquets vers `1.1.1.1` (20 pings)
 
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
