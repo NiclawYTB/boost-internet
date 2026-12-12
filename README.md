@@ -58,7 +58,7 @@ Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la
 
 ## Tableau de bord (lecture seule)
 
-Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le bouton « Diagnostic intelligent Wi-Fi / Ethernet / DNS » analyse les interfaces actives, le signal Wi-Fi disponible, la passerelle et les temps de résolution DNS, puis génère un rapport avec des pistes de diagnostic. Il est en lecture seule. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
 
 La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
 
