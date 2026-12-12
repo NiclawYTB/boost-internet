@@ -1,5 +1,7 @@
 # Boost Internet
 
+[![PowerShell validation](https://github.com/NiclawYTB/boost-internet/actions/workflows/powershell.yml/badge.svg)](https://github.com/NiclawYTB/boost-internet/actions/workflows/powershell.yml)
+
 Un script Windows qui **mesure ta connexion avant/après**, applique quelques réglages sûrs et génère un **rapport chiffré**. Un double-clic, environ 2 minutes, annulable en un clic.
 
 > ⚠️ Ça n'augmente **pas** le débit de ton abonnement. Ça réduit les temps d'attente (ouverture des pages, réactivité). Si ta connexion répondait déjà vite, le gain sera faible, et le rapport te le dit franchement.
@@ -43,6 +45,10 @@ Double-clique sur `DIAGNOSTIC-Reseau.bat` pour générer un rapport sur le Burea
 
 Le rapport aide à repérer un problème local de carte ou de configuration. Il ne mesure pas à lui seul le débit réel de ta connexion.
 
+## Suivi de stabilité (lecture seule)
+
+Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la latence et les pertes de paquets vers ta box et vers Internet, puis exporte un fichier CSV. Il ne modifie aucun réglage. Détails dans [SUIVI-CONNEXION.md](SUIVI-CONNEXION.md).
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -59,6 +65,20 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `LISEZMOI.txt` | Mode d'emploi court |
 | `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
+| `SUIVRE-Connexion.bat` | Lance le suivi de stabilité (1 minute, lecture seule) |
+| `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |
+| `tests/` | Tests Pester du script |
+| `.github/workflows/powershell.yml` | CI : vérification de syntaxe et tests sur Windows |
+
+## Développement
+
+Les tests utilisent [Pester](https://pester.dev) 5 :
+
+```powershell
+Invoke-Pester -Path .\tests -CI
+```
+
+La CI GitHub vérifie la syntaxe de tous les `.ps1` et lance ces tests sur Windows à chaque pull request. `Boost-Connexion.ps1` doit rester un seul fichier autonome.
 
 ## Compatibilité
 
