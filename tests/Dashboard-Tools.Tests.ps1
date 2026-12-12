@@ -104,3 +104,52 @@ Describe 'Get-BoostSpeedSummary' {
     (Get-BoostSpeedSummary -Points $points -WarmupSeconds 2).AverageMBs | Should -Be 5
   }
 }
+
+Describe 'Get-BoostNetworkQualityScore' {
+  It 'waits for enough successful measurements before publishing a score' {
+    $samples = @(
+      [pscustomobject]@{ InternetMs = 12 }
+      [pscustomobject]@{ InternetMs = $null }
+      [pscustomobject]@{ InternetMs = 14 }
+    )
+
+    $result = Get-BoostNetworkQualityScore -Samples $samples
+    $result.Score | Should -BeNullOrEmpty
+    $result.SuccessfulCount | Should -Be 2
+    $result.SampleCount | Should -Be 3
+  }
+
+  It 'returns a high score for low latency, low jitter and no packet loss' {
+    $samples = @(10, 12, 11, 13, 12 | ForEach-Object { [pscustomobject]@{ InternetMs = $_ } })
+
+    $result = Get-BoostNetworkQualityScore -Samples $samples
+    $result.Score | Should -Be 100
+    $result.Label | Should -Be 'Excellente stabilité'
+    $result.LossPercent | Should -Be 0
+  }
+
+  It 'penalizes packet loss and high latency' {
+    $samples = @(
+      [pscustomobject]@{ InternetMs = 200 }
+      [pscustomobject]@{ InternetMs = 200 }
+      [pscustomobject]@{ InternetMs = 200 }
+      [pscustomobject]@{ InternetMs = 200 }
+      [pscustomobject]@{ InternetMs = 200 }
+      [pscustomobject]@{ InternetMs = $null }
+    )
+
+    $result = Get-BoostNetworkQualityScore -Samples $samples
+    $result.Score | Should -Be 45
+    $result.LossPercent | Should -BeGreaterThan 16
+    $result.Label | Should -Be 'Stabilité fragile'
+  }
+
+  It 'allows the minimum sample threshold to be configured' {
+    $samples = @(
+      [pscustomobject]@{ InternetMs = 15 }
+      [pscustomobject]@{ InternetMs = 16 }
+    )
+
+    (Get-BoostNetworkQualityScore -Samples $samples -MinimumSuccessfulSamples 2).Score | Should -Not -BeNullOrEmpty
+  }
+}
