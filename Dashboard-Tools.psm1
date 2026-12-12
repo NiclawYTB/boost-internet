@@ -57,7 +57,7 @@ function Test-BoostInternetSpeed {
 
 function Get-BoostInternetJitter {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object[]]$Samples)
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples)
     $differences = New-Object System.Collections.Generic.List[double]
     for ($i = 1; $i -lt $Samples.Count; $i++) {
         $previous = $Samples[$i - 1].InternetMs
