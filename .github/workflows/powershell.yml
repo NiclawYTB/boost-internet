@@ -1,0 +1,44 @@
+name: PowerShell validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Pester
+        shell: powershell
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -Scope CurrentUser -SkipPublisherCheck
+
+      - name: Parse PowerShell files
+        shell: powershell
+        run: |
+          $files = Get-ChildItem -Path . -Recurse -File -Include *.ps1,*.psm1
+          $failed = $false
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $failed = $true
+              Write-Error ("Syntax errors in {0}: {1}" -f $file.FullName, ($errors.Message -join '; '))
+            } else {
+              Write-Host ("Syntax OK: {0}" -f $file.FullName)
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Run unit and launcher tests
+        shell: powershell
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0 -Force
+          Invoke-Pester -Path ./tests -CI
