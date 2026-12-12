@@ -455,25 +455,7 @@ $c.ReportButton.add_Click({
   $path = Join-Path $desktop ('BoostInternet-rapport-{0}.html' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
   try {
     $scoreValue = $null
-    if($script:ScoreValue.Text -match '^(\d+)\s*/\s*100
-  if($script:Samples.Count -eq 0){
-    [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
-    return
-  }
-  $desktop=[Environment]::GetFolderPath('Desktop')
-  $path=Join-Path $desktop ('BoostInternet-{0}.csv' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
-  try{
-    $file=Export-BoostInternetSamples -Samples @($script:Samples) -Path $path
-    [System.Windows.MessageBox]::Show(('Historique exporté : '+$file.FullName),'Boost Internet') | Out-Null
-  }catch{
-    [System.Windows.MessageBox]::Show(('Impossible d''exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
-  }
-})
-
-$c.PingChart.add_SizeChanged({Draw-PingChart})
-$window.add_Closed({$script:Timer.Stop()})
-[void]$window.ShowDialog()
-) { $scoreValue = [int]$Matches[1] }
+    if($script:ScoreValue.Text -match '^(\d+)\s*/\s*100$') { $scoreValue = [int]$Matches[1] }
     $file = Export-BoostInternetHtmlReport -Samples @($script:Samples) -Path $path -Score $scoreValue
     [System.Windows.MessageBox]::Show(('Rapport créé : '+$file.FullName),'Boost Internet') | Out-Null
   } catch {
