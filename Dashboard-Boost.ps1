@@ -228,7 +228,11 @@ function Show-DashboardPage {
   param([string]$Name)
   if (-not $script:Pages.ContainsKey($Name)) { return }
   $page = $script:Pages[$Name]
-  $c.PageHost.Content = $page
+  $pageScroll = New-Object System.Windows.Controls.ScrollViewer
+  $pageScroll.VerticalScrollBarVisibility = 'Auto'
+  $pageScroll.HorizontalScrollBarVisibility = 'Disabled'
+  $pageScroll.Content = $page
+  $c.PageHost.Content = $pageScroll
   $page.Opacity = 0
   $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
   $fade.From = 0; $fade.To = 1; $fade.Duration = [TimeSpan]::FromMilliseconds(190)
