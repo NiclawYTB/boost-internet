@@ -210,15 +210,34 @@ function Get-ExistingBackup {
   return $null
 }
 
+function Get-PowerSaveInstance([string]$AdapterName) {
+  $a = Get-NetAdapter -Name $AdapterName -ErrorAction SilentlyContinue
+  if (-not $a -or -not $a.PnPDeviceID) { return $null }
+  $id = $a.PnPDeviceID.ToUpper()
+  Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable -ErrorAction SilentlyContinue |
+    Where-Object { $_.InstanceName.ToUpper().StartsWith($id) } | Select-Object -First 1
+}
+# Case "Autoriser l'ordinateur a eteindre ce peripherique pour economiser l'energie"
+function Get-PowerSaveState([string]$AdapterName) {
+  $i = Get-PowerSaveInstance $AdapterName
+  if (-not $i) { return $null }
+  if ($i.Enable) { return 'Enabled' }
+  return 'Disabled'
+}
+function Set-PowerSaveState([string]$AdapterName, [bool]$Enable) {
+  $i = Get-PowerSaveInstance $AdapterName
+  if (-not $i) { throw "reglage non disponible sur cette carte" }
+  Set-CimInstance -InputObject $i -Property @{ Enable = $Enable } -ErrorAction Stop
+}
+
 function Get-AdapterState($a) {
   $reg = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($a.InterfaceGuid)"
   $ns  = (Get-ItemProperty $reg -Name NameServer -ErrorAction SilentlyContinue).NameServer
-  $pm  = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction SilentlyContinue
   [ordered]@{
     name     = $a.Name
     auto     = [string]::IsNullOrWhiteSpace($ns)
     dns      = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
-    powerOff = if ($pm) { [string]$pm.AllowComputerToTurnOffDevice } else { $null }
+    powerOff = Get-PowerSaveState $a.Name
   }
 }
 
@@ -283,19 +302,22 @@ function Invoke-Boost {
   # --- Economie d'energie de la carte ---
   foreach ($a in $ads) {
     try {
-      $pm = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction Stop
-      $v = [string]$pm.AllowComputerToTurnOffDevice
+      $v = Get-PowerSaveState $a.Name
       if ($v -eq 'Enabled') {
-        Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -ErrorAction Stop
-        $info.Applied += "Economie d'energie de la carte desactivee : $($a.Name)"
-        Write-Host "  Economie d'energie de la carte desactivee : $($a.Name)"
+        Set-PowerSaveState $a.Name $false
+        if ((Get-PowerSaveState $a.Name) -eq 'Disabled') {
+          $info.Applied += "Economie d'energie de la carte desactivee : $($a.Name)"
+          Write-Host "  Economie d'energie de la carte desactivee : $($a.Name)"
+        } else {
+          $info.Skipped += "Economie d'energie de la carte : le pilote de $($a.Name) n'a pas pris le changement en compte"
+        }
       } elseif ($v -eq 'Disabled') {
         $info.Skipped += "Economie d'energie de la carte : $($a.Name) etait deja desactivee"
       } else {
         $info.Skipped += "Economie d'energie de la carte : non disponible sur $($a.Name)"
       }
     } catch {
-      $info.Skipped += "Economie d'energie de la carte : non applicable sur $($a.Name)"
+      $info.Skipped += "Economie d'energie de la carte : non applicable sur $($a.Name) ($($_.Exception.Message))"
     }
   }
 
@@ -327,7 +349,7 @@ function Invoke-Restore {
       $restoreFailed = $true
     }
     if ($b.powerOff -eq 'Enabled') {
-      try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop }
+      try { Set-PowerSaveState $b.name $true }
       catch {
         Write-Warning "Impossible de restaurer l'economie d'energie de $($b.name) : $($_.Exception.Message)"
         $restoreFailed = $true
