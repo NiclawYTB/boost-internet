@@ -1,27 +1,34 @@
 # Tableau de bord Boost Internet
 
-Lanceur : double-clique sur DASHBOARD-Boost.bat.
+Lanceur : double-clique sur `DASHBOARD-Boost.bat`.
 
-Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows. Il affiche :
-- la latence vers 1.1.1.1 et vers la passerelle IPv4 locale ;
-- le taux d'échecs des tests Internet ;
-- un historique graphique des 60 dernières mesures ;
-- les statistiques minimum, moyenne et maximum ;
-- la carte réseau active, sa vitesse de lien, l'adresse IPv4 et les DNS.
+Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows. Aucun droit administrateur n'est requis pour les fonctions de surveillance.
+
+## Fonctions
+
+- Ping en direct vers une cible personnalisable (par défaut `1.1.1.1`) et vers la passerelle locale.
+- Pertes de paquets, latence minimum / moyenne / maximum et jitter (variation moyenne entre deux mesures réussies consécutives).
+- Graphique des 60 dernières mesures.
+- Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
+- Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
+- Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
+- Export CSV de l'historique des mesures sur le Bureau.
 
 ## Confidentialité et fonctionnement
 
-- La surveillance reste arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance ».
-- Les mesures sont réalisées localement avec des requêtes ICMP.
-- Aucune donnée n'est envoyée à un serveur et aucun réglage réseau n'est modifié.
-- Le bouton « Arrêter » interrompt les mesures.
+- La surveillance est arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance ».
+- Le test de débit ne démarre que si l'utilisateur clique sur son bouton.
+- Les pings sont réalisés localement avec ICMP ; le test de débit contacte `speed.cloudflare.com`.
+- Aucune télémétrie permanente, aucun compte et aucun réglage Windows ou réseau ne sont modifiés.
+- L'historique reste en mémoire pendant la session et n'est écrit sur disque que lorsque l'utilisateur demande l'export CSV.
+- Le bouton « Arrêter » interrompt les mesures de ping.
 - Certains routeurs, pare-feu ou fournisseurs filtrent ICMP. Un échec de ping ne prouve donc pas à lui seul une panne Internet.
-- La vitesse affichée est celle du lien de la carte réseau, pas un test de débit Internet.
+- Le débit mesuré dépend du serveur de test, de la charge réseau et de l'heure. Ce n'est pas une garantie du débit disponible dans les jeux.
 
 ## Compatibilité
 
-Windows 10/11 et Windows PowerShell 5.1. Aucun droit administrateur requis.
+Windows 10/11 et Windows PowerShell 5.1. Le test de débit nécessite une connexion Internet et l'accès à `speed.cloudflare.com`.
 
-## Préparation de la version EXE
+## Packaging EXE
 
-Cette version est le dashboard PowerShell/WPF source. Le packaging en exécutable autonome et la signature du binaire seront traités dans une étape dédiée après validation sur Windows.
+Le script et son module restent fournis en source dans cette PR. La création d'un exécutable autonome et sa validation sur une installation Windows propre sont une étape distincte, avant toute mise en vente.
