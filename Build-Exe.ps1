@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # Construit BoostInternet.exe avec le compilateur C# fourni par Windows.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -10,7 +10,7 @@ $compilerCandidates = @(
 $csc = $compilerCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $csc) { throw 'Compilateur C# .NET Framework introuvable. Verifie que .NET Framework 4.x est installe.' }
 
-$scripts = @('Boost-Connexion.ps1', 'Diagnostic-Reseau.ps1', 'Suivi-Connexion.ps1', 'Dashboard-Boost.ps1', 'Dashboard-Tools.psm1', 'Benchmark-History.psm1')
+$scripts = @('Boost-Connexion.ps1', 'Diagnostic-Reseau.ps1', 'Suivi-Connexion.ps1', 'Dashboard-Boost.ps1', 'Dashboard-Tools.psm1', 'Network-Quality.psm1', 'Benchmark-History.psm1')
 foreach ($script in $scripts) {
     $path = Join-Path $root $script
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Fichier requis introuvable : $script" }
