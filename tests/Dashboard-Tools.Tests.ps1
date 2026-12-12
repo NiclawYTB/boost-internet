@@ -41,16 +41,20 @@ Describe 'Export-BoostInternetSamples' {
   It 'writes only the documented measurement columns to CSV' {
     $path = Join-Path $TestDrive 'connection-history.csv'
     $samples = @(
-      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:00';InternetMs=12;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success';PrivateExtra='must not export'}
-      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:02';InternetMs=$null;InternetStatus='TimedOut';GatewayMs=3;GatewayStatus='Success';PrivateExtra='must not export'}
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:00';Target='1.1.1.1';GamingMode=$false;InternetMs=12;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success';PrivateExtra='must not export'}
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:02';Target='example.com';GamingMode=$true;InternetMs=$null;InternetStatus='TimedOut';GatewayMs=3;GatewayStatus='Success';PrivateExtra='must not export'}
     )
 
     $file = Export-BoostInternetSamples -Samples $samples -Path $path
     $file.Exists | Should -BeTrue
     $rows = @(Import-Csv -LiteralPath $path)
     $rows.Count | Should -Be 2
-    ($rows[0].PSObject.Properties.Name -join ',') | Should -Be 'Time,InternetMs,InternetStatus,GatewayMs,GatewayStatus'
+    ($rows[0].PSObject.Properties.Name -join ',') | Should -Be 'Time,Target,GamingMode,InternetMs,InternetStatus,GatewayMs,GatewayStatus'
     $rows[0].InternetMs | Should -Be '12'
+    $rows[0].Target | Should -Be '1.1.1.1'
+    $rows[0].GamingMode | Should -Be 'False'
+    $rows[1].Target | Should -Be 'example.com'
+    $rows[1].GamingMode | Should -Be 'True'
     $rows[1].InternetStatus | Should -Be 'TimedOut'
     $rows[0].PSObject.Properties.Name | Should -Not -Contain 'PrivateExtra'
   }
