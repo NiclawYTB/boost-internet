@@ -73,7 +73,7 @@ function Get-BoostInternetJitter {
 function Export-BoostInternetSamples {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][object[]]$Samples,
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples,
         [Parameter(Mandatory)][string]$Path
     )
     if ($Samples.Count -eq 0) { throw 'Aucune mesure à exporter.' }
