@@ -146,23 +146,72 @@ function Invoke-Boost {
 }
 
 function Invoke-Restore {
-  if (-not (Test-Path $Backup)) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return }
-  $bk = Get-Content $Backup -Raw | ConvertFrom-Json
-  foreach ($b in $bk.adapters) {
-    $a = Get-NetAdapter -Name $b.name -ErrorAction SilentlyContinue
-    if (-not $a) { Write-Host "  Carte absente, ignoree : $($b.name)"; continue }
-    if ($b.auto -or @($b.dns).Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
-    else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) }
-    if ($b.powerOff -eq 'Enabled') { try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop } catch {} }
-    Write-Host "  Restaure : $($b.name)"
+  if (-not (Test-Path $Backup)) {
+    Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow
+    return $true
   }
+
   try {
-    if ($bk.doExisted) { Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value ([int]$bk.doMode) -Type DWord }
-    else { Remove-ItemProperty -Path $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue }
-  } catch {}
-  Clear-DnsClientCache
-  Move-Item $Backup ($Backup + '.restaure') -Force
+    $bk = Get-Content $Backup -Raw | ConvertFrom-Json -ErrorAction Stop
+    if ($null -eq $bk.adapters) { throw "La sauvegarde ne contient aucune liste de cartes reseau valide." }
+  } catch {
+    Write-Host "Sauvegarde illisible : $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Le fichier original est conserve : $Backup" -ForegroundColor Yellow
+    return $false
+  }
+
+  $restoreErrors = @()
+  foreach ($b in $bk.adapters) {
+    try {
+      $a = Get-NetAdapter -Name $b.name -ErrorAction Stop
+      if ($b.auto -or @($b.dns).Count -eq 0) {
+        Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction Stop
+      } else {
+        Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) -ErrorAction Stop
+      }
+      if ($b.powerOff -eq 'Enabled') {
+        Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop
+      }
+      Write-Host "  Restaure : $($b.name)"
+    } catch {
+      $restoreErrors += "Carte '$($b.name)' : $($_.Exception.Message)"
+      Write-Host "  Echec de restauration : $($b.name)" -ForegroundColor Red
+    }
+  }
+
+  try {
+    if ($bk.doExisted) {
+      Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value ([int]$bk.doMode) -Type DWord -ErrorAction Stop
+    } else {
+      Remove-ItemProperty -Path $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue
+    }
+  } catch {
+    $restoreErrors += "Delivery Optimization : $($_.Exception.Message)"
+  }
+
+  try { Clear-DnsClientCache -ErrorAction Stop } catch {
+    $restoreErrors += "Cache DNS : $($_.Exception.Message)"
+  }
+
+  if ($restoreErrors.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Restauration incomplete. La sauvegarde originale est conservee pour permettre une nouvelle tentative :" -ForegroundColor Red
+    Write-Host $Backup -ForegroundColor Yellow
+    foreach ($restoreError in $restoreErrors) {
+      Write-Host " - $restoreError" -ForegroundColor Red
+    }
+    return $false
+  }
+
+  try {
+    Move-Item $Backup ($Backup + '.restaure') -Force -ErrorAction Stop
+  } catch {
+    Write-Host "Les reglages ont ete restaures, mais le fichier de sauvegarde n'a pas pu etre archive : $($_.Exception.Message)" -ForegroundColor Yellow
+    return $false
+  }
+
   Write-Host "Reglages d'origine restaures." -ForegroundColor Green
+  return $true
 }
 
 function Write-Report($b, $a) {
@@ -203,7 +252,7 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #27323f}th{color
 
 Write-Host ""
 Write-Host "=== BOOST CONNEXION ===" -ForegroundColor Cyan
-if ($Revert) { Invoke-Restore; exit 0 }
+if ($Revert) { if (-not (Invoke-Restore)) { exit 1 }; exit 0 }
 
 Write-Host "1/3 Mesure AVANT (environ 1 minute, ne lance rien d'autre)"
 $before = Measure-Net 'avant'
