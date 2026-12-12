@@ -49,6 +49,12 @@ Le rapport aide à repérer un problème local de carte ou de configuration. Il 
 
 Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la latence et les pertes de paquets vers ta box et vers Internet, puis exporte un fichier CSV. Il ne modifie aucun réglage. Détails dans [SUIVI-CONNEXION.md](SUIVI-CONNEXION.md).
 
+## Tableau de bord (lecture seule)
+
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
+
+La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -69,6 +75,10 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |
 | `tests/` | Tests Pester du script |
 | `.github/workflows/powershell.yml` | CI : vérification de syntaxe et tests sur Windows |
+| `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
+| `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
+| `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
+| `DASHBOARD.md` | Documentation du tableau de bord |
 
 ## Développement
 
@@ -79,6 +89,7 @@ Invoke-Pester -Path .\tests -CI
 ```
 
 La CI GitHub vérifie la syntaxe de tous les `.ps1` et lance ces tests sur Windows à chaque pull request. `Boost-Connexion.ps1` doit rester un seul fichier autonome.
+
 
 ## Compatibilité
 
