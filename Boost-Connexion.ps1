@@ -337,8 +337,15 @@ function Invoke-Boost {
 
 function Invoke-Restore {
   $file = Get-ExistingBackup
-  if (-not $file) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return }
-  $bk = Get-Content $file -Raw | ConvertFrom-Json
+  if (-not $file) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return $true }
+  try {
+    $bk = Get-Content $file -Raw | ConvertFrom-Json -ErrorAction Stop
+    if ($null -eq $bk.adapters) { throw "la sauvegarde ne contient aucune liste de cartes reseau valide" }
+  } catch {
+    Write-Host "Sauvegarde illisible : $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Le fichier est conserve : $file" -ForegroundColor Yellow
+    return $false
+  }
   $restoreFailed = $false
   foreach ($b in $bk.adapters) {
     try {
@@ -366,9 +373,11 @@ function Invoke-Restore {
   Clear-DnsClientCache
   if ($restoreFailed) {
     Write-Warning "Restauration incomplete. La sauvegarde est conservee pour permettre une nouvelle tentative : $file"
+    return $false
   } else {
     Move-Item $file ($file + '.restaure') -Force
     Write-Host "Tous les reglages sauvegardes ont ete restaures." -ForegroundColor Green
+    return $true
   }
 }
 
@@ -429,7 +438,7 @@ $rkBlock
 
 Write-Host ""
 Write-Host "=== BOOST CONNEXION ===" -ForegroundColor Cyan
-if ($Revert) { Invoke-Restore; exit 0 }
+if ($Revert) { if (-not (Invoke-Restore)) { exit 1 }; exit 0 }
 
 Write-Host "1/3 Mesure AVANT (environ 1 minute, ne lance rien d'autre)"
 $before = Measure-Net 'avant'
