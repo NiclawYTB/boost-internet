@@ -10,6 +10,10 @@ function Test-BoostInternetSpeed {
     $handler = New-Object System.Net.Http.HttpClientHandler
     $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [TimeSpan]::FromSeconds(45)
+    $response = $null
+    $stream = $null
+    $uploadResponse = $null
+    $content = $null
     try {
         $downloadBytes = [long]$DownloadMegabytes * 1MB
         $downloadUri = "https://speed.cloudflare.com/__down?bytes=$downloadBytes"
@@ -20,8 +24,6 @@ function Test-BoostInternetSpeed {
         $buffer = New-Object byte[] 65536
         [long]$received = 0
         while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) { $received += $read }
-        $stream.Dispose()
-        $response.Dispose()
         $downloadTimer.Stop()
         if ($downloadTimer.Elapsed.TotalSeconds -le 0 -or $received -le 0) { throw 'Téléchargement de test vide ou trop rapide pour être mesuré.' }
         $downloadMbps = ($received * 8 / 1000000) / $downloadTimer.Elapsed.TotalSeconds
@@ -37,7 +39,6 @@ function Test-BoostInternetSpeed {
         $uploadResponse.EnsureSuccessStatusCode()
         $null = $uploadResponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()
         $uploadTimer.Stop()
-        $uploadResponse.Dispose()
         if ($uploadTimer.Elapsed.TotalSeconds -le 0) { throw 'Temps de transfert montant invalide.' }
         $uploadMbps = ($uploadBytes * 8 / 1000000) / $uploadTimer.Elapsed.TotalSeconds
 
@@ -52,7 +53,14 @@ function Test-BoostInternetSpeed {
             TestedAt = Get-Date
         }
     }
-    finally { $client.Dispose(); $handler.Dispose() }
+    finally {
+        if ($stream) { $stream.Dispose() }
+        if ($response) { $response.Dispose() }
+        if ($uploadResponse) { $uploadResponse.Dispose() }
+        if ($content) { $content.Dispose() }
+        $client.Dispose()
+        $handler.Dispose()
+    }
 }
 
 function Get-BoostInternetJitter {
