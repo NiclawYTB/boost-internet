@@ -19,6 +19,8 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Diagnostic DNS et HTTPS séparé, exécuté en arrière-plan : mesure le temps de résolution du nom `www.cloudflare.com` et vérifie l'accès à une URL HTTPS. Le temps DNS peut être influencé par le cache système ; ce n'est pas une mesure directe du temps de réponse isolé du serveur DNS.
 - Génération d'un rapport HTML local avec synthèse, score disponible et détail des mesures de la session. Le fichier est créé sur le Bureau uniquement à la demande.
 - Copie du résumé réseau dans le presse-papiers pour partager rapidement les principaux indicateurs.
+- Lancement des outils existants `Boost-Connexion.ps1`, `Diagnostic-Reseau.ps1` et `Suivi-Connexion.ps1` depuis le dashboard. Le boost et la restauration demandent confirmation et les droits administrateur ; les changements restent réversibles.
+- Ouverture du dernier rapport généré sur le Bureau.
 - Effacement explicite de l'historique de la session (surveillance à l'arrêt), avec remise à zéro des statistiques et du score.
 - Export CSV de l'historique des mesures sur le Bureau.
 
