@@ -575,8 +575,8 @@ $c.CopySummaryButton.add_Click({
   }
 })
 $c.ClearHistoryButton.add_Click({
-  if($script:Timer.IsEnabled) {
-    [System.Windows.MessageBox]::Show('Arrête la surveillance avant d''effacer les mesures.','Boost Internet') | Out-Null
+  if($script:Timer.IsEnabled -or $script:Worker.IsBusy) {
+    [System.Windows.MessageBox]::Show('Arrête la surveillance et attends la fin de la mesure en cours avant d''effacer les données.','Boost Internet') | Out-Null
     return
   }
   $script:Samples.Clear()
