@@ -120,7 +120,7 @@ function Get-NetworkSummary {
   <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
  </Grid>
 </Window>
-'@@
+'@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
