@@ -13,12 +13,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Pester
-        shell: powershell
-        run: |
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -Scope CurrentUser -SkipPublisherCheck
-
       - name: Parse PowerShell files
         shell: powershell
         run: |
@@ -30,12 +24,23 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) {
               $failed = $true
-              Write-Error ("Syntax errors in {0}: {1}" -f $file.FullName, ($errors.Message -join '; '))
+              foreach ($parseError in $errors) {
+                Write-Host ("Syntax error in {0} at line {1}, column {2}: {3} [token: {4}]" -f $file.FullName, $parseError.Extent.StartLineNumber, $parseError.Extent.StartColumnNumber, $parseError.Message, $parseError.Extent.Text)
+              }
             } else {
               Write-Host ("Syntax OK: {0}" -f $file.FullName)
             }
           }
           if ($failed) { exit 1 }
+
+      - name: Install Pester
+        shell: powershell
+        run: |
+          if (-not (Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue)) {
+            Register-PSRepository -Default
+          }
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -Scope CurrentUser -SkipPublisherCheck
 
       - name: Run unit and launcher tests
         shell: powershell

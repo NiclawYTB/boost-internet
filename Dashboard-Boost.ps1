@@ -1,16 +1,6 @@
 ﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-# Les pinceaux sont crees une seule fois puis reutilises (evite des centaines d'allocations par mesure).
-$script:BrushCache = @{}
-function Get-Brush([string]$Hex) {
-  if (-not $script:BrushCache.ContainsKey($Hex)) {
-    $b = [System.Windows.Media.BrushConverter]::new().ConvertFromString($Hex)
-    $b.Freeze()
-    $script:BrushCache[$Hex] = $b
-  }
-  $script:BrushCache[$Hex]
-}
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
 
 function Get-DefaultGateway {
@@ -32,7 +22,7 @@ function Get-NetworkSummary {
 
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Boost Internet" Height="860" Width="1240" MinHeight="720" MinWidth="920" WindowStartupLocation="CenterScreen" Background="#090F18" Foreground="#EAF1FA" FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ Title="Boost Internet" Height="900" Width="1380" MinHeight="720" MinWidth="1080" WindowStartupLocation="CenterScreen" Background="#090F18" Foreground="#EAF1FA" FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
  <Window.Resources>
   <SolidColorBrush x:Key="PanelBrush" Color="#121D2B"/>
   <SolidColorBrush x:Key="PanelAltBrush" Color="#0D1723"/>
@@ -57,9 +47,11 @@ function Get-NetworkSummary {
    <Setter Property="BorderBrush" Value="#304258"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/>
   </Style>
  </Window.Resources>
- <Grid Margin="28">
+ <Grid Margin="22">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Grid.Row="0" Margin="0,0,0,24">
+  <Border Grid.Column="0" Grid.RowSpan="4" Background="#0D1723" BorderBrush="#26384B" BorderThickness="1" CornerRadius="16" Padding="14" Margin="0,0,18,0"><DockPanel LastChildFill="True"><StackPanel DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="3,4,0,0"><Border Background="#173D36" CornerRadius="7" Padding="9,6"><TextBlock Text="BI" Foreground="#65E0B0" FontSize="13" FontWeight="Bold"/></Border><StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="BOOST" Foreground="#EAF1FA" FontSize="12" FontWeight="Bold"/><TextBlock Text="INTERNET" Foreground="#65E0B0" FontSize="9" FontWeight="Bold"/></StackPanel></StackPanel><TextBlock Text="ESPACE DE CONTRÔLE" Foreground="#71869E" FontSize="9" FontWeight="Bold" Margin="4,30,0,10"/><Button x:Name="NavHome" Content="  ⌂   Accueil" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/><Button x:Name="NavOverview" Content="  ◫   Vue d’ensemble" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/><Button x:Name="NavNetwork" Content="  ◉   Réseau" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/><Button x:Name="NavTools" Content="  ⚙   Outils & tests" HorizontalContentAlignment="Left" Background="#142333" Foreground="#C5D2E0" BorderBrush="#26384B" Margin="0,0,0,7"/></StackPanel><StackPanel DockPanel.Dock="Bottom" Margin="2,0,2,2"><Border Background="#142333" CornerRadius="10" Padding="11"><StackPanel><TextBlock Text="MODE LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold"/><TextBlock Text="Aucune télémétrie permanente. Les mesures restent sur ton PC." Foreground="#8FA1B7" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Border><TextBlock Text="BOOST INTERNET  ·  BETA" Foreground="#60758D" FontSize="8" FontWeight="Bold" Margin="3,12,0,0"/></StackPanel></DockPanel></Border>
+  <Grid Grid.Column="1" Grid.Row="0" Margin="0,0,0,24">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel>
     <StackPanel Orientation="Horizontal"><Border Background="#173D36" CornerRadius="6" Padding="8,4"><TextBlock Text="BI" Foreground="#65E0B0" FontSize="12" FontWeight="Bold"/></Border><TextBlock Text="BOOST INTERNET" Foreground="#65E0B0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/><TextBlock Text="NETWORK MONITOR" Foreground="#647991" FontSize="10" VerticalAlignment="Center" Margin="9,0,0,0"/></StackPanel>
@@ -70,7 +62,7 @@ function Get-NetworkSummary {
     <StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#8291A5" Margin="0,0,9,0"/><StackPanel><TextBlock x:Name="StatusText" Text="Prêt à démarrer" Foreground="#D7E2EF" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="SURVEILLANCE RÉSEAU" Foreground="#74879D" FontSize="9" Margin="0,3,0,0"/></StackPanel></StackPanel>
    </Border>
   </Grid>
-  <Grid Grid.Row="1" Margin="0,0,0,18">
+  <Grid Grid.Column="1" Grid.Row="1" Margin="0,0,0,18">
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
@@ -82,10 +74,11 @@ function Get-NetworkSummary {
     <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
   </Grid>
-  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ContentControl x:Name="PageHost" Grid.Column="1" Grid.Row="2" ClipToBounds="True"/>
+  <ScrollViewer Grid.Column="1" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid MinHeight="470">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
-    <Border Grid.Column="0" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
+    <Border x:Name="OverviewPanel" Grid.Column="0" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="260"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Grid.Row="0" Margin="0,0,0,15"><StackPanel><TextBlock Text="Stabilité de la connexion" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Évolution du ping · 60 dernières mesures" Foreground="#8FA1B7" FontSize="11" Margin="0,4,0,0"/></StackPanel><Border Background="#1B2C3D" CornerRadius="6" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="ChartScale" Text="En attente" Foreground="#A8B9CC" FontSize="10"/></Border></Grid>
       <Border Grid.Row="1" Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="10" Padding="10"><Canvas x:Name="PingChart" ClipToBounds="True"/></Border>
@@ -99,31 +92,28 @@ function Get-NetworkSummary {
      </Grid>
     </Border>
     <StackPanel Grid.Column="1">
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+     <Border x:Name="NetworkPanel" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
        <TextBlock Text="CARTE RÉSEAU" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,17,0,4"/><TextBlock x:Name="AdapterName" Text="Détection..." FontSize="12" TextWrapping="Wrap"/>
        <TextBlock Text="VITESSE DU LIEN" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="LinkSpeed" Text="—" FontSize="12"/>
        <TextBlock Text="ADRESSE IPv4" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="IpAddress" Text="—" FontSize="12" TextWrapping="Wrap"/>
        <TextBlock Text="SERVEURS DNS" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,13,0,4"/><TextBlock x:Name="DnsServers" Text="—" FontSize="12" TextWrapping="Wrap"/>
+       <Button x:Name="RefreshNetworkButton" Content="Actualiser les informations réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,14,0,0"/>
+       <TextBlock x:Name="NetworkRefreshStatus" Text="Informations locales détectées au démarrage." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
       </StackPanel>
      </Border>
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
-      <StackPanel>
-       <StackPanel Orientation="Horizontal"><TextBlock Text="Test de débit en direct" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="10 SECONDES" Foreground="#5AB4FF" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
-       <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><TextBlock x:Name="LiveSpeedValue" Text="—" FontSize="38" FontWeight="SemiBold"/><TextBlock Text="MB/s" Foreground="#8FA1B7" FontSize="13" VerticalAlignment="Bottom" Margin="8,0,0,8"/></StackPanel>
-       <TextBlock x:Name="LiveSpeedSub" Text="4 connexions en parallèle, comme les sites de speedtest. Le début du test est écarté du résultat." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,8"/>
-       <ProgressBar x:Name="LiveSpeedProgress" Minimum="0" Maximum="10" Height="5" Foreground="#5AB4FF" Background="#1B2C3D" BorderThickness="0"/>
-       <Border Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,10,0,0"><Canvas x:Name="SpeedChart" Height="120" ClipToBounds="True"/></Border>
-       <Button x:Name="LiveSpeedButton" Content="▶  Lancer le test de 10 s" Foreground="#07151A" Background="#5AB4FF" BorderBrush="#5AB4FF" Margin="0,11,0,0" FontWeight="Bold"/>
-       <TextBlock Text="Télécharge des données de test depuis Cloudflare pendant 10 s : de quelques centaines de Mo à plus de 1 Go selon ton débit." Foreground="#687C92" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,0"/>
-      </StackPanel>
-     </Border>
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+     <Border x:Name="ToolsPanel" Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <TextBlock Text="Outils de diagnostic" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,13"/>
        <TextBlock Text="CIBLE À TESTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
        <TextBox x:Name="TargetHost" Text="1.1.1.1"/>
+       <TextBlock Text="FRÉQUENCE DE MESURE" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,12,0,5"/>
+       <ComboBox x:Name="IntervalSelector" SelectedIndex="1" Background="#0A1420" Foreground="#EAF1FA" BorderBrush="#304258" Padding="7,5">
+        <ComboBoxItem Content="1 seconde" Tag="1" Background="#0A1420" Foreground="#EAF1FA"/>
+        <ComboBoxItem Content="2 secondes" Tag="2" Background="#0A1420" Foreground="#EAF1FA"/>
+        <ComboBoxItem Content="5 secondes" Tag="5" Background="#0A1420" Foreground="#EAF1FA"/>
+       </ComboBox>
        <Button x:Name="StartButton" Content="▶  Démarrer la surveillance" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,11,0,0" FontWeight="Bold"/>
        <Button x:Name="StopButton" Content="Arrêter la surveillance" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0" IsEnabled="False"/>
        <Button x:Name="GamingButton" Content="Activer le mode Gaming" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
@@ -131,38 +121,163 @@ function Get-NetworkSummary {
        <TextBlock Text="TEST DE DÉBIT" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
        <Button x:Name="SpeedTestButton" Content="Mesurer le débit (7 Mo)" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,7,0,0" FontWeight="Bold"/>
        <TextBlock x:Name="SpeedResult" Text="Test non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Button x:Name="DiagnosticsButton" Content="Vérifier DNS et HTTPS" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
+       <TextBlock x:Name="DiagnosticsResult" Text="Diagnostic DNS / HTTPS non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Button x:Name="ReportButton" Content="Générer un rapport HTML" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
+       <Button x:Name="CopySummaryButton" Content="Copier le résumé réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
+       <Button x:Name="ClearHistoryButton" Content="Effacer les mesures de la session" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
        <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
        <TextBlock x:Name="LastUpdate" Text="Prêt · Démarre la surveillance pour collecter des mesures." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
-      </StackPanel>
-     </Border>
-     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
-      <StackPanel>
-       <TextBlock Text="Optimisation" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
-       <TextBlock Text="Mesure avant/après, réglages sûrs, tout est annulable." Foreground="#8FA1B7" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,11"/>
-       <Button x:Name="BoostButton" Content="⚡  Booster ma connexion" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" FontWeight="Bold"/>
-       <TextBlock Text="Administrateur · environ 2 min · rapport sur le Bureau" Foreground="#8194AA" FontSize="9" Margin="2,4,0,0"/>
-       <Button x:Name="RevertButton" Content="Annuler les réglages" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
-       <Separator Background="#2A3B4E" Margin="0,15,0,13"/>
-       <TextBlock Text="RAPPORTS (LECTURE SEULE)" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
-       <Button x:Name="DiagButton" Content="Diagnostic réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
-       <Button x:Name="FollowButton" Content="Suivi de stabilité (1 min)" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
-       <Button x:Name="ReportButton" Content="Ouvrir le dernier rapport" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
       </StackPanel>
      </Border>
     </StackPanel>
    </Grid>
   </ScrollViewer>
-  <Grid Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="La surveillance est en lecture seule  ·  Seul « Booster » modifie des réglages (annulables)  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+  <Grid Grid.Column="1" Grid.Row="3" Margin="0,17,0,0"><TextBlock Text="LECTURE SEULE  ·  Aucun réglage Windows modifié  ·  ICMP peut être filtré." Foreground="#687C92" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="BOOST INTERNET  /  BETA" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
  </Grid>
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
+# Chaque écran possède son propre conteneur. Les panneaux XAML existants sont déplacés
+# dans ces conteneurs pour éviter qu'ils restent empilés sur une seule page.
+$overviewParent = $c.OverviewPanel.Parent
+$networkParent = $c.NetworkPanel.Parent
+$toolsParent = $c.ToolsPanel.Parent
+[void]$overviewParent.Children.Remove($c.OverviewPanel)
+[void]$networkParent.Children.Remove($c.NetworkPanel)
+[void]$toolsParent.Children.Remove($c.ToolsPanel)
+
+$script:Pages = @{}
+function New-DashboardPage {
+  param([string]$Title,[string]$Subtitle)
+  $root = New-Object System.Windows.Controls.StackPanel
+  $root.Margin = '4,4,14,4'
+  $heading = New-Object System.Windows.Controls.TextBlock
+  $heading.Text = $Title; $heading.FontSize = 23; $heading.FontWeight = 'SemiBold'
+  $root.Children.Add($heading) | Out-Null
+  $sub = New-Object System.Windows.Controls.TextBlock
+  $sub.Text = $Subtitle; $sub.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8FA1B7')
+  $sub.FontSize = 11; $sub.Margin = '0,5,0,18'
+  $root.Children.Add($sub) | Out-Null
+  return $root
+}
+$home = New-DashboardPage 'Bienvenue sur Boost Internet' 'Un diagnostic clair de ta connexion, sans modifier les réglages Windows.'
+$hero = New-Object System.Windows.Controls.Border
+$hero.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#121D2B')
+$hero.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#2A4B49')
+$hero.BorderThickness = '1'; $hero.CornerRadius = '14'; $hero.Padding = '24'; $hero.Margin = '0,0,0,14'
+$heroGrid = New-Object System.Windows.Controls.Grid
+$heroGrid.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition)) | Out-Null
+$heroGrid.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{Width='220'})) | Out-Null
+$heroText = New-Object System.Windows.Controls.StackPanel
+$heroTitle = New-Object System.Windows.Controls.TextBlock
+$heroTitle.Text = 'Prêt à faire le point sur ton réseau ?'; $heroTitle.FontSize = 20; $heroTitle.FontWeight = 'SemiBold'
+$heroDescription = New-Object System.Windows.Controls.TextBlock
+$heroDescription.Text = 'Lance une série de mesures pour évaluer la latence, la stabilité et les pertes de paquets.'
+$heroDescription.TextWrapping = 'Wrap'; $heroDescription.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8FA1B7'); $heroDescription.Margin = '0,9,16,0'
+$heroText.Children.Add($heroTitle) | Out-Null; $heroText.Children.Add($heroDescription) | Out-Null
+$script:OptimizeButton = New-Object System.Windows.Controls.Button
+$script:OptimizeButton.Content = '▶  Optimiser maintenant'
+$script:OptimizeButton.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+$script:OptimizeButton.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#07151A')
+$script:OptimizeButton.BorderBrush = $script:OptimizeButton.Background
+$script:OptimizeButton.FontWeight = 'Bold'; $script:OptimizeButton.FontSize = 13
+$script:OptimizeButton.Padding = '18,16'; $script:OptimizeButton.VerticalAlignment = 'Center'
+[System.Windows.Controls.Grid]::SetColumn($heroText,0)
+[System.Windows.Controls.Grid]::SetColumn($script:OptimizeButton,1)
+$heroGrid.Children.Add($heroText) | Out-Null; $heroGrid.Children.Add($script:OptimizeButton) | Out-Null
+$hero.Child = $heroGrid; $home.Children.Add($hero) | Out-Null
+
+$scoreCard = New-Object System.Windows.Controls.Border
+$scoreCard.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#121D2B')
+$scoreCard.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#26384B')
+$scoreCard.BorderThickness = '1'; $scoreCard.CornerRadius = '14'; $scoreCard.Padding = '22'; $scoreCard.Margin = '0,0,0,14'
+$scoreLayout = New-Object System.Windows.Controls.StackPanel
+$scoreHeading = New-Object System.Windows.Controls.TextBlock
+$scoreHeading.Text = 'SCORE DE QUALITÉ RÉSEAU'; $scoreHeading.FontSize = 10; $scoreHeading.FontWeight = 'Bold'
+$scoreHeading.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8FA1B7')
+$script:ScoreValue = New-Object System.Windows.Controls.TextBlock
+$script:ScoreValue.Text = '— / 100'; $script:ScoreValue.FontSize = 42; $script:ScoreValue.FontWeight = 'SemiBold'; $script:ScoreValue.Margin = '0,8,0,0'
+$script:ScoreDescription = New-Object System.Windows.Controls.TextBlock
+$script:ScoreDescription.Text = 'En attente de mesures — lance le diagnostic pour calculer ton score.'
+$script:ScoreDescription.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8FA1B7')
+$script:ScoreDescription.TextWrapping = 'Wrap'; $script:ScoreDescription.Margin = '0,5,0,0'
+$script:ScoreBreakdown = New-Object System.Windows.Controls.TextBlock
+$script:ScoreBreakdown.Text = 'Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+$script:ScoreBreakdown.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#B7C7D8')
+$script:ScoreBreakdown.FontSize = 10; $script:ScoreBreakdown.Margin = '0,12,0,0'
+$script:ScoreAdvice = New-Object System.Windows.Controls.TextBlock
+$script:ScoreAdvice.Text = 'Les conseils apparaîtront après les premières mesures.'
+$script:ScoreAdvice.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+$script:ScoreAdvice.FontSize = 10; $script:ScoreAdvice.TextWrapping = 'Wrap'; $script:ScoreAdvice.Margin = '0,7,0,0'
+$scoreBar = New-Object System.Windows.Controls.ProgressBar
+$scoreBar.Minimum = 0; $scoreBar.Maximum = 100; $scoreBar.Height = 9; $scoreBar.Margin = '0,16,0,0'
+$scoreBar.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+$script:ScoreBar = $scoreBar
+$scoreLayout.Children.Add($scoreHeading) | Out-Null; $scoreLayout.Children.Add($script:ScoreValue) | Out-Null
+$scoreLayout.Children.Add($script:ScoreDescription) | Out-Null
+$scoreLayout.Children.Add($script:ScoreBreakdown) | Out-Null; $scoreLayout.Children.Add($script:ScoreAdvice) | Out-Null
+$scoreLayout.Children.Add($scoreBar) | Out-Null
+$scoreCard.Child = $scoreLayout; $home.Children.Add($scoreCard) | Out-Null
+
+$homeInfo = New-Object System.Windows.Controls.TextBlock
+$homeInfo.Text = 'Le score est calculé localement à partir des mesures récentes. Il reste indisponible tant que les données sont insuffisantes. Le bouton lance un diagnostic : aucun paramètre système n''est changé.'
+$homeInfo.TextWrapping = 'Wrap'; $homeInfo.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8194AA'); $homeInfo.Margin = '3,4,10,0'
+$home.Children.Add($homeInfo) | Out-Null
+
+$overviewPage = New-DashboardPage 'Vue d''ensemble' 'Historique et stabilité de la connexion.'
+$networkPage = New-DashboardPage 'Réseau' 'Informations détectées sur ta connexion locale.'
+$toolsPage = New-DashboardPage 'Outils & tests' 'Lance des mesures complémentaires et exporte les résultats.'
+$c.OverviewPanel.Margin = '0,0,10,0'; $c.OverviewPanel.HorizontalAlignment = 'Stretch'
+$c.NetworkPanel.Margin = '0,0,10,12'; $c.NetworkPanel.HorizontalAlignment = 'Stretch'
+$c.ToolsPanel.Margin = '0,0,10,12'; $c.ToolsPanel.HorizontalAlignment = 'Stretch'
+$overviewPage.Children.Add($c.OverviewPanel) | Out-Null
+$networkPage.Children.Add($c.NetworkPanel) | Out-Null
+$toolsPage.Children.Add($c.ToolsPanel) | Out-Null
+$script:Pages['Home'] = $home
+$script:Pages['Overview'] = $overviewPage
+$script:Pages['Network'] = $networkPage
+$script:Pages['Tools'] = $toolsPage
+
+function Show-DashboardPage {
+  param([string]$Name)
+  if (-not $script:Pages.ContainsKey($Name)) { return }
+  $page = $script:Pages[$Name]
+  $pageScroll = New-Object System.Windows.Controls.ScrollViewer
+  $pageScroll.VerticalScrollBarVisibility = 'Auto'
+  $pageScroll.HorizontalScrollBarVisibility = 'Disabled'
+  $pageScroll.Content = $page
+  $c.PageHost.Content = $pageScroll
+  $page.Opacity = 0
+  $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
+  $fade.From = 0; $fade.To = 1; $fade.Duration = [TimeSpan]::FromMilliseconds(190)
+  $page.BeginAnimation([System.Windows.UIElement]::OpacityProperty,$fade)
+  $active = switch($Name) { 'Home' {$c.NavHome} 'Overview' {$c.NavOverview} 'Network' {$c.NavNetwork} 'Tools' {$c.NavTools} }
+  foreach($button in @($c.NavHome,$c.NavOverview,$c.NavNetwork,$c.NavTools)) {
+    $button.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#142333')
+    $button.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#C5D2E0')
+    $button.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#26384B')
+  }
+  $active.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#173D36')
+  $active.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+  $active.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#285B4F')
+}
+$c.NavHome.add_Click({ Show-DashboardPage 'Home' })
+$c.NavOverview.add_Click({ Show-DashboardPage 'Overview' })
+$c.NavNetwork.add_Click({ Show-DashboardPage 'Network' })
+$c.NavTools.add_Click({ Show-DashboardPage 'Tools' })
+$script:OptimizeButton.add_Click({
+  Show-DashboardPage 'Tools'
+  if (-not $script:Timer.IsEnabled) { $c.StartButton.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+  $c.LastUpdate.Text = 'Diagnostic lancé : collecte des mesures pour établir le score réseau.'
+})
+Show-DashboardPage 'Home'
 $gatewayAddress = Get-DefaultGateway
 $network = Get-NetworkSummary
 $c.AdapterName.Text = $network.Name
@@ -177,299 +292,182 @@ $script:Lost = 0
 $script:GamingMode = $false
 $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
-$script:PingBusy = $false
-$script:SpeedBusy = $false
-$script:ModulePath = Join-Path $PSScriptRoot 'Dashboard-Tools.psm1'
-$script:Jobs = New-Object System.Collections.ArrayList
-# Un bloc de script ne peut pas s'executer sur un thread d'arriere-plan .NET (pas de runspace) :
-# les mesures tournent dans un runspace PowerShell dedie, repris par un timer sur le thread de l'interface.
-function Start-AsyncJob {
-  param([string]$Script, [object[]]$Arguments, [scriptblock]$OnDone)
-  $ps = [powershell]::Create()
-  [void]$ps.AddScript($Script)
-  foreach ($a in $Arguments) { [void]$ps.AddArgument($a) }
-  $handle = $ps.BeginInvoke()
-  [void]$script:Jobs.Add([pscustomobject]@{ PS = $ps; Handle = $handle; OnDone = $OnDone })
-}
-$script:PollTimer = New-Object System.Windows.Threading.DispatcherTimer
-$script:PollTimer.Interval = [TimeSpan]::FromMilliseconds(150)
-$script:PollTimer.add_Tick({
-  # 1) ping asynchrone : on recupere le resultat des que les deux reponses sont la
-  $t = $script:PingTasks
-  if ($t -and (($null -eq $t.Net) -or $t.Net.IsCompleted) -and (($null -eq $t.Gw) -or $t.Gw.IsCompleted)) {
-    $script:PingTasks = $null
-    $n = Read-PingTask $t.Net
-    $g = Read-PingTask $t.Gw
-    Complete-PingSample ([pscustomobject]@{ Time = $t.Time; Target = $t.Target; GamingMode = [bool]$t.Gaming; InternetMs = $n.Ms; InternetStatus = $n.Status; GatewayMs = $g.Ms; GatewayStatus = $g.Status }) $null
-  }
-  # 2) test de debit en direct : mise a jour du compteur et du graphique
-  if ($script:SpeedState -and $script:SpeedState.Running) { Update-LiveSpeedUi }
-  # 3) taches de fond (test de debit court)
-  foreach ($job in @($script:Jobs)) {
-    if (-not $job.Handle.IsCompleted) { continue }
-    [void]$script:Jobs.Remove($job)
-    $result = $null; $err = $null
-    try { $result = $job.PS.EndInvoke($job.Handle) | Select-Object -Last 1 } catch { $err = $_.Exception.Message }
-    if (-not $err -and $job.PS.Streams.Error.Count) { $err = $job.PS.Streams.Error[0].ToString() }
-    $job.PS.Dispose()
-    & $job.OnDone $result $err
-  }
-})
-$script:PollTimer.Start()
+$script:SpeedWorker = New-Object System.ComponentModel.BackgroundWorker
+$script:DiagnosticsWorker = New-Object System.ComponentModel.BackgroundWorker
+$script:Worker = New-Object System.ComponentModel.BackgroundWorker
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
-
-function Get-AreaBrush([string]$Hex) {
-  $key = 'area:' + $Hex
-  if (-not $script:BrushCache.ContainsKey($key)) {
-    $col = [System.Windows.Media.ColorConverter]::ConvertFromString($Hex)
-    $g = New-Object System.Windows.Media.LinearGradientBrush
-    $g.StartPoint = [System.Windows.Point]::new(0,0)
-    $g.EndPoint = [System.Windows.Point]::new(0,1)
-    [void]$g.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb(95,$col.R,$col.G,$col.B), 0))
-    [void]$g.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb(0,$col.R,$col.G,$col.B), 1))
-    $g.Freeze()
-    $script:BrushCache[$key] = $g
+$script:SamplingIntervalSeconds = 2
+$c.IntervalSelector.add_SelectionChanged({
+  if(-not $script:GamingMode -and $c.IntervalSelector.SelectedItem) {
+    $script:SamplingIntervalSeconds = [int]$c.IntervalSelector.SelectedItem.Tag
+    $script:Timer.Interval = [TimeSpan]::FromSeconds($script:SamplingIntervalSeconds)
   }
-  $script:BrushCache[$key]
-}
-
-function Add-ChartText($Canvas, [string]$Text, [double]$X, [double]$Y, $Brush, [double]$Size) {
-  $t = New-Object System.Windows.Controls.TextBlock
-  $t.Text = $Text; $t.Foreground = $Brush; $t.FontSize = $Size
-  [System.Windows.Controls.Canvas]::SetLeft($t, $X)
-  [System.Windows.Controls.Canvas]::SetTop($t, $Y)
-  [void]$Canvas.Children.Add($t)
-}
-
-# Trace une serie : grille, aire degradee, courbe, pertes (barres rouges), moyenne en pointilles, derniere valeur.
-# Les valeurs $null sont des mesures perdues (ping sans reponse).
-function Draw-Series {
-  param($Canvas, [object[]]$Values, [int]$Slots, [double]$MaxValue, [string]$Unit, [string]$Hex, [bool]$RightAligned, [string]$LeftText, [string]$RightText, [bool]$ShowAverage, [int]$Decimals)
-  $Canvas.Children.Clear()
-  $width = $Canvas.ActualWidth; $height = $Canvas.ActualHeight
-  if ($width -le 40 -or $height -le 40) { return }
-  $left = 38; $right = 12; $top = 12; $bottom = 22
-  $pw = $width - $left - $right; $ph = $height - $top - $bottom
-  if ($pw -le 10 -or $ph -le 10) { return }
-  $muted = Get-Brush '#60758D'
-  $grid = Get-Brush '#203247'
-  $stroke = Get-Brush $Hex
-
-  foreach ($f in 0,0.25,0.5,0.75,1) {
-    $y = $top + $ph * $f
-    $ln = New-Object System.Windows.Shapes.Line
-    $ln.X1 = $left; $ln.X2 = $width - $right; $ln.Y1 = $y; $ln.Y2 = $y
-    $ln.Stroke = $grid; $ln.StrokeThickness = 1
-    [void]$Canvas.Children.Add($ln)
-    Add-ChartText $Canvas ('{0:N0}' -f ($MaxValue * (1 - $f))) 0 ($y - 7) $muted 9
-  }
-  Add-ChartText $Canvas $LeftText $left ($height - 15) $muted 8
-  Add-ChartText $Canvas $RightText ($width - $right - (6.2 * $RightText.Length)) ($height - 15) $muted 8
-
-  $n = $Values.Count
-  if ($n -gt $Slots) { $Values = $Values[($n - $Slots)..($n - 1)]; $n = $Slots }
-  $first = if ($RightAligned) { $Slots - $n } else { 0 }
-  $step = $pw / [Math]::Max(1, ($Slots - 1))
-  $segs = New-Object System.Collections.ArrayList
-  $seg = $null; $sum = 0.0; $cnt = 0; $lastPt = $null; $lastVal = 0.0
-  for ($i = 0; $i -lt $n; $i++) {
-    $x = $left + $step * ($first + $i)
-    $v = $Values[$i]
-    if ($null -eq $v) {
-      $r = New-Object System.Windows.Shapes.Rectangle
-      $r.Width = 3; $r.Height = $ph; $r.Fill = (Get-Brush '#FF6B6B'); $r.Opacity = 0.35
-      [System.Windows.Controls.Canvas]::SetLeft($r, $x - 1.5); [System.Windows.Controls.Canvas]::SetTop($r, $top)
-      [void]$Canvas.Children.Add($r)
-      $seg = $null
-      continue
-    }
-    $val = [double]$v; $sum += $val; $cnt++
-    $y = $top + $ph - ([Math]::Min(1, $val / $MaxValue) * $ph)
-    if ($null -eq $seg) { $seg = New-Object System.Collections.ArrayList; [void]$segs.Add($seg) }
-    $pt = [System.Windows.Point]::new($x, $y)
-    [void]$seg.Add($pt)
-    $lastPt = $pt; $lastVal = $val
-  }
-
-  if ($ShowAverage -and $cnt -gt 1) {
-    $avg = $sum / $cnt
-    $ay = $top + $ph - ([Math]::Min(1, $avg / $MaxValue) * $ph)
-    $al = New-Object System.Windows.Shapes.Line
-    $al.X1 = $left; $al.X2 = $width - $right; $al.Y1 = $ay; $al.Y2 = $ay
-    $al.Stroke = (Get-Brush '#8FA1B7'); $al.StrokeThickness = 1; $al.Opacity = 0.7
-    $dash = New-Object System.Windows.Media.DoubleCollection; [void]$dash.Add(4); [void]$dash.Add(3)
-    $al.StrokeDashArray = $dash
-    [void]$Canvas.Children.Add($al)
-    Add-ChartText $Canvas ('moy. {0:N0} {1}' -f $avg, $Unit) ($left + 4) ($ay - 13) (Get-Brush '#8FA1B7') 9
-  }
-
-  foreach ($s in $segs) {
-    if ($s.Count -lt 2) { continue }
-    $line = New-Object System.Windows.Media.PointCollection
-    foreach ($p in $s) { [void]$line.Add($p) }
-    $areaPts = New-Object System.Windows.Media.PointCollection
-    foreach ($p in $s) { [void]$areaPts.Add($p) }
-    [void]$areaPts.Add(([System.Windows.Point]::new($s[$s.Count - 1].X, $top + $ph)))
-    [void]$areaPts.Add(([System.Windows.Point]::new($s[0].X, $top + $ph)))
-    $area = New-Object System.Windows.Shapes.Polygon
-    $area.Points = $areaPts; $area.Fill = (Get-AreaBrush $Hex)
-    [void]$Canvas.Children.Add($area)
-    $pl = New-Object System.Windows.Shapes.Polyline
-    $pl.Points = $line; $pl.Stroke = $stroke; $pl.StrokeThickness = 2.2; $pl.StrokeLineJoin = 'Round'
-    [void]$Canvas.Children.Add($pl)
-  }
-
-  if ($lastPt) {
-    $m = New-Object System.Windows.Shapes.Ellipse
-    $m.Width = 9; $m.Height = 9; $m.Fill = $stroke; $m.Stroke = (Get-Brush '#EAF6FF'); $m.StrokeThickness = 1.2
-    [System.Windows.Controls.Canvas]::SetLeft($m, $lastPt.X - 4.5); [System.Windows.Controls.Canvas]::SetTop($m, $lastPt.Y - 4.5)
-    [void]$Canvas.Children.Add($m)
-    $fmt = '{0:N' + $Decimals + '} {1}'
-    $label = $fmt -f $lastVal, $Unit
-    $lx = [Math]::Max($left, [Math]::Min($lastPt.X - 26, $width - $right - 7 * $label.Length))
-    $ly = if ($lastPt.Y -lt ($top + 24)) { $lastPt.Y + 9 } else { $lastPt.Y - 22 }
-    Add-ChartText $Canvas $label $lx $ly (Get-Brush '#EAF6FF') 11
-  }
-}
+})
 
 function Draw-PingChart {
-  $vals = New-Object System.Collections.ArrayList
-  $max = 0.0
-  foreach ($s in $script:Samples) {
-    if ($null -ne $s.InternetMs) { $v = [double]$s.InternetMs; if ($v -gt $max) { $max = $v }; [void]$vals.Add($v) }
-    else { [void]$vals.Add($null) }
+  $canvas = $script:Controls.PingChart
+  $canvas.Children.Clear()
+  $width = [Math]::Max(10,$canvas.ActualWidth)
+  $height = [Math]::Max(10,$canvas.ActualHeight)
+  if ($width -le 10 -or $height -le 10) { return }
+
+  $left = 34; $right = 10; $top = 12; $bottom = 22
+  $plotWidth = [Math]::Max(10,$width-$left-$right)
+  $plotHeight = [Math]::Max(10,$height-$top-$bottom)
+  $muted = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#60758D')
+  $gridBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#203247')
+
+  $values = @($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
+  $maxValue = 20
+  if ($values.Count -gt 0) { $maxValue = [Math]::Max(20,[Math]::Ceiling((($values | Measure-Object -Maximum).Maximum*1.2)/10)*10) }
+
+  foreach ($fraction in @(0,0.25,0.5,0.75,1)) {
+    $y = $top + ($plotHeight*$fraction)
+    $line = New-Object System.Windows.Shapes.Line
+    $line.X1=$left; $line.X2=($width-$right); $line.Y1=$y; $line.Y2=$y
+    $line.Stroke=$gridBrush; $line.StrokeThickness=1
+    [void]$canvas.Children.Add($line)
+    $label = New-Object System.Windows.Controls.TextBlock
+    $label.Text=('{0:N0}' -f ($maxValue*(1-$fraction)))
+    $label.Foreground=$muted; $label.FontSize=9
+    [System.Windows.Controls.Canvas]::SetLeft($label,0)
+    [System.Windows.Controls.Canvas]::SetTop($label,($y-7))
+    [void]$canvas.Children.Add($label)
   }
-  $scale = [Math]::Max(20, [Math]::Ceiling(($max * 1.25) / 10) * 10)
-  $script:Controls.ChartScale.Text = if ($max -gt 0) { 'ÉCHELLE 0–{0:N0} ms' -f $scale } else { 'EN ATTENTE' }
-  Draw-Series -Canvas $script:Controls.PingChart -Values $vals.ToArray() -Slots 60 -MaxValue $scale -Unit 'ms' -Hex '#65E0B0' -RightAligned $true -LeftText 'ANCIEN' -RightText 'MAINTENANT' -ShowAverage $true -Decimals 0
-}
 
-function Draw-SpeedChart {
-  $st = $script:SpeedState
-  $vals = if ($st) { $st.Series.ToArray() } else { @() }
-  $max = 0.0
-  foreach ($v in $vals) { if ([double]$v -gt $max) { $max = [double]$v } }
-  $scale = [Math]::Max(5, [Math]::Ceiling(($max * 1.25) / 5) * 5)
-  Draw-Series -Canvas $script:Controls.SpeedChart -Values $vals -Slots 51 -MaxValue $scale -Unit 'MB/s' -Hex '#5AB4FF' -RightAligned $false -LeftText '0 s' -RightText '10 s' -ShowAverage $false -Decimals 1
-}
+  $startLabel = New-Object System.Windows.Controls.TextBlock
+  $startLabel.Text='ANCIEN'; $startLabel.Foreground=$muted; $startLabel.FontSize=8
+  [System.Windows.Controls.Canvas]::SetLeft($startLabel,$left)
+  [System.Windows.Controls.Canvas]::SetTop($startLabel,($height-15))
+  [void]$canvas.Children.Add($startLabel)
+  $endLabel = New-Object System.Windows.Controls.TextBlock
+  $endLabel.Text='MAINTENANT'; $endLabel.Foreground=$muted; $endLabel.FontSize=8
+  [System.Windows.Controls.Canvas]::SetLeft($endLabel,($width-76))
+  [System.Windows.Controls.Canvas]::SetTop($endLabel,($height-15))
+  [void]$canvas.Children.Add($endLabel)
 
-# Ping asynchrone (SendPingAsync) : aucune tache de fond ni runspace a creer a chaque mesure.
-$script:PingerNet = New-Object System.Net.NetworkInformation.Ping
-$script:PingerGw = New-Object System.Net.NetworkInformation.Ping
-$script:PingTasks = $null
-function Start-PingMeasure {
-  if ($script:PingBusy) { return }
-  $script:PingBusy = $true
-  $timeout = if ($script:GamingMode) { 700 } else { 900 }
-  $t = [pscustomobject]@{ Time = Get-Date; Target = $script:PingTarget; Gaming = $script:GamingMode; Net = $null; Gw = $null }
-  try { $t.Net = $script:PingerNet.SendPingAsync($script:PingTarget, $timeout) } catch { $t.Net = $null }
-  if ($gatewayAddress -and -not $script:GamingMode) { try { $t.Gw = $script:PingerGw.SendPingAsync($gatewayAddress, 900) } catch { $t.Gw = $null } }
-  $script:PingTasks = $t
-}
-function Read-PingTask($task) {
-  if ($null -eq $task) { return @{ Ms = $null; Status = 'Unavailable' } }
-  if ($task.IsFaulted -or $task.IsCanceled) { return @{ Ms = $null; Status = 'Error' } }
-  $r = $task.Result
-  $ms = $null
-  if ($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success) { $ms = [double]$r.RoundtripTime }
-  @{ Ms = $ms; Status = [string]$r.Status }
-}
+  $script:Controls.ChartScale.Text = if($values.Count){'ÉCHELLE 0–{0:N0} ms' -f $maxValue}else{'EN ATTENTE'}
+  if ($values.Count -lt 2) { return }
 
-# Test de debit en direct (10 s) : l'interface lit l'etat partage, rempli par le module dans un runspace.
-$script:SpeedState = $null
-function Update-LiveSpeedUi {
-  $st = $script:SpeedState
-  $now = [double]$st.NowMBps
-  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $now)
-  $script:Controls.LiveSpeedSub.Text = ('{0:N0} Mbps  ·  {1:N1} s / {2} s' -f ($now * 8), [double]$st.Elapsed, $st.Duration)
-  $script:Controls.LiveSpeedProgress.Value = [Math]::Min([double]$st.Duration, [double]$st.Elapsed)
-  Draw-SpeedChart
-}
-function Complete-LiveSpeed {
-  param($err)
-  $st = $script:SpeedState
-  $st.Running = $false
-  $script:Controls.LiveSpeedButton.Content = '▶  Lancer le test de 10 s'
-  $script:Controls.LiveSpeedProgress.Value = 0
-  if ($err -or $st.Error -or -not $st.Result) {
-    $msg = if ($st.Error) { $st.Error } else { $err }
-    $script:Controls.LiveSpeedSub.Text = 'Échec du test : ' + $msg
-    return
+  $points = New-Object System.Windows.Media.PointCollection
+  for ($i=0;$i -lt $values.Count;$i++) {
+    $x=$left+($plotWidth*$i/[Math]::Max(1,($values.Count-1)))
+    $y=$top+$plotHeight-(($values[$i]/$maxValue)*$plotHeight)
+    [void]$points.Add(([System.Windows.Point]::new($x,$y)))
   }
-  $r = $st.Result
-  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $r.AverageMBs)
-  $script:Controls.LiveSpeedSub.Text = ('Débit soutenu · {0:N0} Mbps' -f $r.AverageMbits) + "`n" + ('Pic {0:N1} MB/s ({1:N0} Mbps) · {2:N0} Mo en {3:N1} s' -f $r.PeakMBs, $r.PeakMbits, $r.TotalMB, $r.Seconds)
-  Draw-SpeedChart
+  $polyline=New-Object System.Windows.Shapes.Polyline
+  $polyline.Points=$points
+  $polyline.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+  $polyline.StrokeThickness=2.5
+  $polyline.StrokeLineJoin='Round'
+  [void]$canvas.Children.Add($polyline)
+
+  $last = $points[$points.Count-1]
+  $marker = New-Object System.Windows.Shapes.Ellipse
+  $marker.Width=8; $marker.Height=8
+  $marker.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
+  $marker.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#D8FFF0')
+  $marker.StrokeThickness=1
+  [System.Windows.Controls.Canvas]::SetLeft($marker,($last.X-4))
+  [System.Windows.Controls.Canvas]::SetTop($marker,($last.Y-4))
+  [void]$canvas.Children.Add($marker)
 }
 
-function Complete-PingSample {
-  param($s, $err)
-  $script:PingBusy = $false
-  if ($err -or -not $s) { $script:Controls.LastUpdate.Text = "Erreur de mesure : $err"; return }
+$script:Worker.add_DoWork({
+  param($sender,$e)
+  $gw=$e.Argument.Gateway
+  $target=$e.Argument.Target
+  $gaming=$e.Argument.Gaming
+  $p=New-Object System.Net.NetworkInformation.Ping
+  try {
+    $im=$null; $is='Unavailable'
+    try {$timeout=if($gaming){700}else{900};$r=$p.Send($target,$timeout);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
+    $gm=$null; $gs='Unavailable'
+    if($gw -and -not $gaming){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
+    $e.Result=[pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
+  } finally {$p.Dispose()}
+})
+$script:Worker.add_RunWorkerCompleted({
+  param($sender,$e)
+  if($e.Error){$script:Controls.LastUpdate.Text="Erreur de mesure : $($e.Error.Exception.Message)";return}
+  $s=$e.Result
   [void]$script:Samples.Add($s)
-  while ($script:Samples.Count -gt 60) { $script:Samples.RemoveAt(0) }
-  $script:Sent++
-  if ($s.InternetStatus -eq 'Success') {
-    $script:Controls.InternetPing.Text = ('{0:N0}' -f $s.InternetMs)
-    $script:Controls.InternetPing.Foreground = Get-Brush '#62D6A5'
-  } else {
-    $script:Lost++
-    $script:Controls.InternetPing.Text = '—'
-    $script:Controls.InternetPing.Foreground = Get-Brush '#FFB36B'
+  while($script:Samples.Count -gt 60){$script:Samples.RemoveAt(0)}
+  if($s.InternetStatus -eq 'Success'){
+    $script:Sent++
+    $script:Controls.InternetPing.Text=('{0:N0}' -f $s.InternetMs)
+    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+  }else{
+    $script:Sent++;$script:Lost++
+    $script:Controls.InternetPing.Text='—'
+    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
   }
-  if ($script:GamingMode) { $script:Controls.GatewayPing.Text = 'Mode Gaming' }
-  elseif ($s.GatewayStatus -eq 'Success') {
-    $script:Controls.GatewayPing.Text = ('{0:N0}' -f $s.GatewayMs)
-    $script:Controls.GatewayPing.Foreground = Get-Brush '#62D6A5'
-  } else {
-    $script:Controls.GatewayPing.Text = '—'
-    $script:Controls.GatewayPing.Foreground = Get-Brush '#FFB36B'
+  if($script:GamingMode){$script:Controls.GatewayPing.Text='Mode Gaming'}
+  elseif($s.GatewayStatus -eq 'Success'){ 
+    $script:Controls.GatewayPing.Text=('{0:N0}' -f $s.GatewayMs)
+    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+  }else{
+    $script:Controls.GatewayPing.Text='—'
+    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
   }
-  $loss = if ($script:Sent) { [Math]::Round(($script:Lost / $script:Sent) * 100, 1) } else { 0 }
-  $script:Controls.LossValue.Text = ('{0:N1}' -f $loss)
-  $script:Controls.LossSub.Text = "$($script:Lost) échec(s) sur $($script:Sent) test(s)"
-  # Statistiques en une seule passe (pas de pipeline a chaque mesure)
-  $min = [double]::MaxValue; $max = 0.0; $sum = 0.0; $cnt = 0
-  foreach ($x in $script:Samples) {
-    if ($null -ne $x.InternetMs) {
-      $v = [double]$x.InternetMs
-      if ($v -lt $min) { $min = $v }
-      if ($v -gt $max) { $max = $v }
-      $sum += $v; $cnt++
+  $loss=if($script:Sent){[Math]::Round(($script:Lost/$script:Sent)*100,1)}else{0}
+  $script:Controls.LossValue.Text=('{0:N1}' -f $loss)
+  $script:Controls.LossSub.Text="$($script:Lost) échec(s) sur $($script:Sent) test(s)"
+  $valid=@($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
+  if($valid.Count){
+    $script:Controls.MinPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Minimum).Minimum))
+    $script:Controls.AvgPing.Text=('{0:N1} ms' -f (($valid|Measure-Object -Average).Average))
+    $script:Controls.MaxPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Maximum).Maximum))
+    $jitter=Get-BoostInternetJitter -Samples @($script:Samples)
+    $script:Controls.JitterValue.Text=if($null -ne $jitter){('{0:N1} ms' -f $jitter)}else{'—'}
+  }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D';$script:Controls.JitterValue.Text='N/D'}
+  $script:Controls.LastUpdate.Text=('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
+  # Le calcul est centralisé dans le module pour être couvert par les tests unitaires.
+  if ($script:Sent -ge 5) {
+    $scoreResult = Get-BoostInternetQualityScore -Samples @($script:Samples)
+    if ($null -ne $scoreResult.Score) {
+      $script:ScoreValue.Text = "$($scoreResult.Score) / 100"
+      $script:ScoreBar.Value = $scoreResult.Score
+      $script:ScoreDescription.Text = "$($scoreResult.Rating) · cible $script:PingTarget · ping $($scoreResult.AverageMs) ms · jitter $($scoreResult.JitterMs) ms · pertes $($scoreResult.LossPercent) %."
+      $script:ScoreBreakdown.Text = ('Latence : {0:N0}/40 · Jitter : {1:N0}/30 · Pertes : {2:N0}/30' -f $scoreResult.LatencyPoints,$scoreResult.JitterPoints,$scoreResult.LossPoints)
+      $script:ScoreAdvice.Text = $scoreResult.Advice
+    } else {
+      $script:ScoreValue.Text = 'N/D'
+      $script:ScoreBar.Value = 0
+      $script:ScoreDescription.Text = 'Pas assez de réponses ICMP pour calculer un score fiable.'
+      $script:ScoreBreakdown.Text = 'Latence : N/D · Jitter : N/D · Pertes : N/D'
+      $script:ScoreAdvice.Text = $scoreResult.Advice
     }
   }
-  if ($cnt) {
-    $script:Controls.MinPing.Text = ('{0:N0} ms' -f $min)
-    $script:Controls.AvgPing.Text = ('{0:N1} ms' -f ($sum / $cnt))
-    $script:Controls.MaxPing.Text = ('{0:N0} ms' -f $max)
-    $jitter = Get-BoostInternetJitter -Samples @($script:Samples)
-    $script:Controls.JitterValue.Text = if ($null -ne $jitter) { '{0:N1} ms' -f $jitter } else { '—' }
-  } else {
-    $script:Controls.MinPing.Text = 'N/D'; $script:Controls.AvgPing.Text = 'N/D'; $script:Controls.MaxPing.Text = 'N/D'; $script:Controls.JitterValue.Text = 'N/D'
-  }
-  $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
   Draw-PingChart
-}
-$script:Timer.add_Tick({ Start-PingMeasure })
+})
+$script:Timer.add_Tick({if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}})
 $c.StartButton.add_Click({
   if(-not $script:Timer.IsEnabled){
     $candidate=$c.TargetHost.Text.Trim()
     if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\s'){[System.Windows.MessageBox]::Show('Entre une adresse IP ou un nom de domaine valide.','Boost Internet') | Out-Null;return}
     $script:PingTarget=$candidate;$c.InternetSub.Text='Cible : '+$script:PingTarget
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
+    $script:ScoreValue.Text='— / 100';$script:ScoreBar.Value=0
+    $script:ScoreDescription.Text='Collecte en cours — le score sera calculé après plusieurs mesures.'
+    $script:ScoreBreakdown.Text='Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+    $script:ScoreAdvice.Text='Attends quelques mesures pour obtenir un conseil.'
+    $c.LossValue.Text='—';$c.LossSub.Text='Collecte en cours'
+    $c.MinPing.Text='—';$c.AvgPing.Text='—';$c.MaxPing.Text='—';$c.JitterValue.Text='—'
+    $c.ChartScale.Text='En attente'
     $c.StatusText.Text='Surveillance active'
-    $c.StatusDot.Fill=(Get-Brush '#62D6A5')
+    $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
-    Start-PingMeasure
+    if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}
   }
 })
 $c.StopButton.add_Click({
   $script:Timer.Stop()
   $c.StatusText.Text='Prêt à démarrer'
-  $c.StatusDot.Fill=(Get-Brush '#8291A5')
+  $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
   $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
   $c.LastUpdate.Text='Surveillance en pause'
 })
@@ -477,30 +475,129 @@ $c.GamingButton.add_Click({
   $script:GamingMode = -not $script:GamingMode
   if($script:GamingMode){
     $script:Timer.Interval=[TimeSpan]::FromSeconds(1)
+    $c.IntervalSelector.IsEnabled=$false
     $c.GamingButton.Content='Désactiver le mode Gaming'
     $c.GatewayPing.Text='Mode Gaming'
     $c.StatusText.Text='Mode Gaming actif'
   }else{
-    $script:Timer.Interval=[TimeSpan]::FromSeconds(2)
+    $script:Timer.Interval=[TimeSpan]::FromSeconds($script:SamplingIntervalSeconds)
+    $c.IntervalSelector.IsEnabled=$true
     $c.GamingButton.Content='Activer le mode Gaming'
     $c.StatusText.Text=if($script:Timer.IsEnabled){'Surveillance active'}else{'Prêt à démarrer'}
   }
 })
-function Complete-SpeedTest {
-  param($r, $err)
-  $script:SpeedBusy = $false
+$script:SpeedWorker.add_DoWork({
+  param($sender,$e)
+  $e.Result=Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2
+})
+$script:SpeedWorker.add_RunWorkerCompleted({
+  param($sender,$e)
   $script:Controls.SpeedTestButton.IsEnabled=$true
-  if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
-  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
-}
+  if($e.Error){$script:Controls.SpeedResult.Text='Échec du test : '+$e.Error.Exception.Message;return}
+  $r=$e.Result
+  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps / Up {1:N1} Mbps" -f $r.DownloadMbps,$r.UploadMbps)
+})
 $c.SpeedTestButton.add_Click({
-  if(-not $script:SpeedBusy){
-    $script:SpeedBusy=$true
+  if(-not $script:SpeedWorker.IsBusy){
     $c.SpeedTestButton.IsEnabled=$false
     $c.SpeedResult.Text='Test en cours... environ 7 Mo de données seront transférés.'
-    Start-AsyncJob -Script 'param($m) Import-Module $m -Force; Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2' -Arguments @($script:ModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
+    $script:SpeedWorker.RunWorkerAsync()
   }
 })
+$script:DiagnosticsWorker.add_DoWork({
+  param($sender,$e)
+  $e.Result = Test-BoostInternetDiagnostics -HostName 'www.cloudflare.com'
+})
+$script:DiagnosticsWorker.add_RunWorkerCompleted({
+  param($sender,$e)
+  $c.DiagnosticsButton.IsEnabled = $true
+  if ($e.Error) { $c.DiagnosticsResult.Text = 'Diagnostic impossible : ' + $e.Error.Exception.Message; return }
+  $r = $e.Result
+  $dnsText = if($r.DnsStatus -eq 'Success'){"DNS OK · $($r.DnsMilliseconds) ms"}else{"DNS en échec · $($r.DnsError)"}
+  $httpText = if($r.HttpStatus -eq 'Success'){"HTTPS OK · $($r.HttpMilliseconds) ms · HTTP $($r.HttpStatusCode)"}else{"HTTPS en échec · $($r.HttpError)"}
+  $c.DiagnosticsResult.Text = $dnsText + [Environment]::NewLine + $httpText
+})
+$c.DiagnosticsButton.add_Click({
+  if(-not $script:DiagnosticsWorker.IsBusy) {
+    $c.DiagnosticsButton.IsEnabled = $false
+    $c.DiagnosticsResult.Text = 'Vérification DNS et HTTPS en cours...'
+    $script:DiagnosticsWorker.RunWorkerAsync()
+  }
+})
+$c.ReportButton.add_Click({
+  if($script:Samples.Count -eq 0) {
+    [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
+    return
+  }
+  $desktop = [Environment]::GetFolderPath('Desktop')
+  $path = Join-Path $desktop ('BoostInternet-rapport-{0}.html' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  try {
+    $scoreValue = $null
+    if($script:ScoreValue.Text -match '^(\d+)\s*/\s*100$') { $scoreValue = [int]$Matches[1] }
+    $file = Export-BoostInternetHtmlReport -Samples @($script:Samples) -Path $path -Score $scoreValue
+    [System.Windows.MessageBox]::Show(('Rapport créé : '+$file.FullName),'Boost Internet') | Out-Null
+  } catch {
+    [System.Windows.MessageBox]::Show(('Impossible de créer le rapport : '+$_.Exception.Message),'Boost Internet') | Out-Null
+  }
+})
+
+$c.RefreshNetworkButton.add_Click({
+  try {
+    $network = Get-NetworkSummary
+    $gatewayAddress = Get-DefaultGateway
+    $c.AdapterName.Text = $network.Name
+    $c.LinkSpeed.Text = $network.Link
+    $c.IpAddress.Text = $network.IPv4
+    $c.DnsServers.Text = $network.Dns
+    $c.GatewaySub.Text = if($gatewayAddress){"Passerelle : $gatewayAddress"}else{'Passerelle non détectée'}
+    $c.NetworkRefreshStatus.Text = 'Informations de la carte réseau actualisées.'
+  } catch {
+    $c.NetworkRefreshStatus.Text = 'Actualisation impossible : ' + $_.Exception.Message
+  }
+})
+$c.CopySummaryButton.add_Click({
+  $summary = @(
+    'BOOST INTERNET - RÉSUMÉ RÉSEAU'
+    ('Date : ' + (Get-Date -Format 'dd/MM/yyyy HH:mm:ss'))
+    ('Cible : ' + $script:PingTarget)
+    ('Carte : ' + $c.AdapterName.Text)
+    ('Score : ' + $script:ScoreValue.Text)
+    ('Ping moyen : ' + $c.AvgPing.Text)
+    ('Jitter : ' + $c.JitterValue.Text)
+    ('Pertes : ' + $c.LossValue.Text + ' %')
+    ('Mesures : ' + $script:Sent)
+    'Résultats indicatifs ; ICMP peut être filtré.'
+  ) -join [Environment]::NewLine
+  try {
+    [System.Windows.Clipboard]::SetText($summary)
+    $c.LastUpdate.Text = 'Résumé réseau copié dans le presse-papiers.'
+  } catch {
+    $c.LastUpdate.Text = 'Impossible de copier le résumé : ' + $_.Exception.Message
+  }
+})
+$c.ClearHistoryButton.add_Click({
+  if($script:Timer.IsEnabled -or $script:Worker.IsBusy) {
+    [System.Windows.MessageBox]::Show('Arrête la surveillance et attends la fin de la mesure en cours avant d''effacer les données.','Boost Internet') | Out-Null
+    return
+  }
+  $script:Samples.Clear()
+  $script:Sent = 0
+  $script:Lost = 0
+  $script:ScoreValue.Text = '— / 100'
+  $script:ScoreBar.Value = 0
+  $script:ScoreDescription.Text = 'Historique effacé — relance une mesure pour recalculer le score.'
+  $script:ScoreBreakdown.Text = 'Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
+  $script:ScoreAdvice.Text = 'Les conseils apparaîtront après les premières mesures.'
+  $c.InternetPing.Text = '—'
+  $c.GatewayPing.Text = '—'
+  $c.LossValue.Text = '—'
+  $c.LossSub.Text = 'Aucune mesure'
+  $c.MinPing.Text = '—'; $c.AvgPing.Text = '—'; $c.MaxPing.Text = '—'; $c.JitterValue.Text = '—'
+  $c.ChartScale.Text = 'En attente'
+  $c.LastUpdate.Text = 'Mesures de la session effacées.'
+  Draw-PingChart
+})
+
 $c.ExportButton.add_Click({
   if($script:Samples.Count -eq 0){
     [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
@@ -516,47 +613,6 @@ $c.ExportButton.add_Click({
   }
 })
 
-# --- Outils integres : les scripts sont dans le meme dossier que ce fichier ---
-function Start-ToolWindow {
-  param([string]$Script, [string]$Extra = '', [switch]$Admin)
-  $path = Join-Path $PSScriptRoot $Script
-  if (-not (Test-Path -LiteralPath $path)) { [System.Windows.MessageBox]::Show("Fichier introuvable : $Script",'Boost Internet') | Out-Null; return }
-  $arg = '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $path + '" ' + $Extra + ' & echo. & pause'
-  try {
-    if ($Admin) { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot -Verb RunAs }
-    else { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot }
-  } catch { <# demande administrateur refusee : rien a faire #> }
-}
-$c.BoostButton.add_Click({
-  $msg = 'Le boost mesure ta connexion (environ 2 minutes), puis applique des réglages sûrs : DNS le plus rapide si le gain est net, économie d''énergie de la carte réseau coupée, partage P2P de Windows Update coupé.' + "`n`n" + 'Tout est annulable avec « Annuler les réglages ». Continuer ?'
-  if ([System.Windows.MessageBox]::Show($msg,'Booster ma connexion','YesNo','Question') -eq 'Yes') { Start-ToolWindow -Script 'Boost-Connexion.ps1' -Admin }
-})
-$c.RevertButton.add_Click({ Start-ToolWindow -Script 'Boost-Connexion.ps1' -Extra '-Revert' -Admin })
-$c.DiagButton.add_Click({ Start-ToolWindow -Script 'Diagnostic-Reseau.ps1' })
-$c.FollowButton.add_Click({ Start-ToolWindow -Script 'Suivi-Connexion.ps1' })
-$c.ReportButton.add_Click({
-  $desktop = [Environment]::GetFolderPath('Desktop')
-  $latest = @(Get-ChildItem -LiteralPath $desktop -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Rapport-Boost-Connexion-*.html' -or $_.Name -like 'Diagnostic-Reseau-*.txt' }) | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if ($latest) { Start-Process -FilePath $latest.FullName }
-  else { [System.Windows.MessageBox]::Show('Aucun rapport trouvé sur le Bureau. Lance d''abord un boost ou un diagnostic.','Boost Internet') | Out-Null }
-})
-
-$c.LiveSpeedButton.add_Click({
-  if ($script:SpeedState -and $script:SpeedState.Running) { $script:SpeedState.Cancel = $true; return }
-  $state = [hashtable]::Synchronized(@{
-    Running = $true; Cancel = $false; Elapsed = 0.0; Bytes = 0L; NowMBps = 0.0; Duration = 10
-    Series = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
-    Result = $null; Error = $null
-  })
-  $script:SpeedState = $state
-  $c.LiveSpeedButton.Content = '■  Arrêter le test'
-  $c.LiveSpeedValue.Text = '0,0'
-  $c.LiveSpeedSub.Text = 'Connexion aux serveurs de test...'
-  $c.LiveSpeedProgress.Value = 0
-  Draw-SpeedChart
-  Start-AsyncJob -Script 'param($m,$s) Import-Module $m -Force; Invoke-BoostLiveSpeedTest -State $s -DurationSeconds 10' -Arguments @($script:ModulePath, $state) -OnDone { param($r, $err) Complete-LiveSpeed $err }
-})
-$c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
 $c.PingChart.add_SizeChanged({Draw-PingChart})
-$window.add_Closed({ $script:Timer.Stop(); if ($script:SpeedState) { $script:SpeedState.Cancel = $true } })
+$window.add_Closed({$script:Timer.Stop()})
 [void]$window.ShowDialog()
