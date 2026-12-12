@@ -12,6 +12,8 @@ function Get-Brush([string]$Hex) {
   $script:BrushCache[$Hex]
 }
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'Network-Quality.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'Benchmark-History.psm1') -Force
 
 function Get-DefaultGateway {
   $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
@@ -71,7 +73,7 @@ function Get-NetworkSummary {
    </Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
-   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
@@ -81,7 +83,10 @@ function Get-NetworkSummary {
    <Border Grid.Column="2" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
     <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
-  </Grid>
+
+    <Border Grid.Column="3" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
+     <StackPanel><TextBlock Text="SCORE RÉSEAU" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="NetworkScoreValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="/100" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/></StackPanel><TextBlock x:Name="NetworkScoreGrade" Text="En attente" Foreground="#65E0B0" FontSize="10" Margin="0,4,0,0"/><TextBlock x:Name="NetworkScoreCoverage" Text="Aucune mesure" Foreground="#8194AA" FontSize="9" Margin="0,3,0,0"/></StackPanel>
+    </Border>  </Grid>
   <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid MinHeight="470">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
@@ -99,6 +104,12 @@ function Get-NetworkSummary {
      </Grid>
     </Border>
     <StackPanel Grid.Column="1">
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
+       <TextBlock Text="Recommandations" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,9"/>
+       <TextBlock x:Name="NetworkRecommendations" Text="Démarre la surveillance pour analyser ta connexion." Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Border>
      <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
@@ -160,7 +171,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','SmartDiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','SmartDiagButton','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -180,7 +191,35 @@ $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
 $script:PingBusy = $false
 $script:SpeedBusy = $false
+$script:LatestDownloadMbps = $null
+$script:LatestUploadMbps = $null
+function Update-NetworkScore {
+  $values = @{}
+  $validPings = @($script:Samples | Where-Object { $null -ne $_.InternetMs } | ForEach-Object { [double]$_.InternetMs })
+  if ($validPings.Count -gt 0) {
+    $values.LatencyMs = ($validPings | Measure-Object -Average).Average
+  }
+  if ($script:Samples.Count -gt 0) {
+    $jitterValue = Get-BoostInternetJitter -Samples @($script:Samples)
+    if ($null -ne $jitterValue) { $values.JitterMs = [double]$jitterValue }
+    $windowLost = @($script:Samples | Where-Object { $_.InternetStatus -ne 'Success' }).Count
+    $values.PacketLossPercent = [Math]::Round(($windowLost / [double]$script:Samples.Count) * 100, 2)
+  }
+  if ($null -ne $script:LatestDownloadMbps) { $values.DownloadMbps = $script:LatestDownloadMbps }
+  if ($null -ne $script:LatestUploadMbps) { $values.UploadMbps = $script:LatestUploadMbps }
+  if ($script:Samples.Count -gt 0) {
+    $gatewayPings = @($script:Samples | Where-Object { $null -ne $_.GatewayMs } | ForEach-Object { [double]$_.GatewayMs })
+    if ($gatewayPings.Count -gt 0) { $values.GatewayLatencyMs = ($gatewayPings | Measure-Object -Average).Average }
+  }
+  $quality = Get-BoostNetworkQuality @values
+  $script:Controls.NetworkScoreValue.Text = if ($null -ne $quality.Score) { [string]$quality.Score } else { '—' }
+  $script:Controls.NetworkScoreGrade.Text = $quality.Grade
+  $script:Controls.NetworkScoreCoverage.Text = "$($quality.CoveragePercent)% des indicateurs · $($quality.Confidence)"
+  $script:Controls.NetworkRecommendations.Text = [string]::Join("`n`n", [string[]]$quality.Recommendations)
+  $script:LatestNetworkQuality = $quality
+}
 $script:ModulePath = Join-Path $PSScriptRoot 'Dashboard-Tools.psm1'
+$script:BenchmarkModulePath = Join-Path $PSScriptRoot 'Benchmark-History.psm1'
 $script:Jobs = New-Object System.Collections.ArrayList
 # Un bloc de script ne peut pas s'executer sur un thread d'arriere-plan .NET (pas de runspace) :
 # les mesures tournent dans un runspace PowerShell dedie, repris par un timer sur le thread de l'interface.
@@ -450,6 +489,7 @@ function Complete-PingSample {
     $script:Controls.MinPing.Text = 'N/D'; $script:Controls.AvgPing.Text = 'N/D'; $script:Controls.MaxPing.Text = 'N/D'; $script:Controls.JitterValue.Text = 'N/D'
   }
   $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
+  Update-NetworkScore
   Draw-PingChart
 }
 $script:Timer.add_Tick({ Start-PingMeasure })
@@ -492,14 +532,18 @@ function Complete-SpeedTest {
   $script:SpeedBusy = $false
   $script:Controls.SpeedTestButton.IsEnabled=$true
   if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
-  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
+  $result = if ($r.Result) { $r.Result } else { $r }
+  $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps (médiane, {1:N1}-{2:N1})`nUp {3:N1} Mbps (médiane, {4:N1}-{5:N1})`n{6} passages • historique sauvegardé" -f $result.DownloadMbps,$result.DownloadMinMbps,$result.DownloadMaxMbps,$result.UploadMbps,$result.UploadMinMbps,$result.UploadMaxMbps,$result.Runs)
+  $script:LatestDownloadMbps = [double]$r.DownloadMbps
+  $script:LatestUploadMbps = [double]$r.UploadMbps
+  Update-NetworkScore
 }
 $c.SpeedTestButton.add_Click({
   if(-not $script:SpeedBusy){
     $script:SpeedBusy=$true
     $c.SpeedTestButton.IsEnabled=$false
-    $c.SpeedResult.Text='Test en cours... environ 7 Mo de données seront transférés.'
-    Start-AsyncJob -Script 'param($m) Import-Module $m -Force; Test-BoostInternetSpeed -DownloadMegabytes 5 -UploadMegabytes 2' -Arguments @($script:ModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
+    $c.SpeedResult.Text='3 passages en cours... environ 39 Mo de données seront transférés.'
+    Start-AsyncJob -Script 'param($m,$b) Import-Module $m -Force; Import-Module $b -Force; Invoke-BoostReliableBenchmark -Runs 3 -DownloadMegabytes 10 -UploadMegabytes 3' -Arguments @($script:ModulePath,$script:BenchmarkModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
   }
 })
 $c.ExportButton.add_Click({
@@ -560,5 +604,43 @@ $c.LiveSpeedButton.add_Click({
 })
 $c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
 $c.PingChart.add_SizeChanged({Draw-PingChart})
+# --- Apparition progressive de l'interface (animations WPF natives, sans timer) ---
+function Get-VisualDescendants {
+  param([System.Windows.DependencyObject]$Parent)
+  $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($Parent)
+  for ($i = 0; $i -lt $count; $i++) {
+    $child = [System.Windows.Media.VisualTreeHelper]::GetChild($Parent, $i)
+    $child
+    Get-VisualDescendants -Parent $child
+  }
+}
+
+$window.Opacity = 0
+$window.add_Loaded({
+  # Fondu global court : le contenu apparaît sans bloquer le thread UI.
+  $window.BeginAnimation(
+    [System.Windows.UIElement]::OpacityProperty,
+    ([System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(240)))
+  )
+
+  # Décalage léger des cartes principales pour donner une hiérarchie visuelle.
+  $index = 0
+  foreach ($panel in @(Get-VisualDescendants -Parent $window | Where-Object {
+    $_ -is [System.Windows.Controls.Border] -and
+    $_.CornerRadius.TopLeft -ge 10 -and
+    $_.Background -is [System.Windows.Media.SolidColorBrush]
+  })) {
+    $panel.Opacity = 0
+    $panel.RenderTransform = [System.Windows.Media.TranslateTransform]::new(0.0, 9.0)
+    $delay = [TimeSpan]::FromMilliseconds(35 * $index)
+    $fade = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(260))
+    $fade.BeginTime = $delay
+    $move = [System.Windows.Media.Animation.DoubleAnimation]::new(9.0, 0.0, [TimeSpan]::FromMilliseconds(300))
+    $move.BeginTime = $delay
+    $panel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
+    $panel.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $move)
+    $index++
+  }
+})
 $window.add_Closed({ $script:Timer.Stop(); if ($script:SpeedState) { $script:SpeedState.Cancel = $true } })
 [void]$window.ShowDialog()

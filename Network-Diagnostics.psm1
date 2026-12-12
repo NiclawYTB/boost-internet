@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Diagnostic réseau intelligent en lecture seule : Wi-Fi/Ethernet, passerelle et DNS.
   Aucun paramètre réseau n'est modifié.
@@ -66,7 +66,7 @@ function Invoke-BoostIntelligentDiagnostic {
             Gateway = ($gateway -join ', '); DnsServers = $dns
         }
     }
-    if ($configs.Count -eq 0) { $recommendations.Add('Aucune interface réseau active détectée. Vérifie le câble, le Wi-Fi et l’état de la box.') }
+    if ($configs.Count -eq 0) { $recommendations.Add('Aucune interface réseau active détectée. Vérifie le câble, le Wi-Fi et l''état de la box.') }
     $wifi = @($configs | Where-Object Type -eq 'Wi-Fi')
     $ethernet = @($configs | Where-Object Type -eq 'Ethernet')
     $signal = if ($wifi.Count) { Get-BoostWifiSignal } else { $null }
@@ -97,17 +97,17 @@ function Invoke-BoostIntelligentDiagnostic {
         }
         $gatewayTest.Received = $pings.Count
         if ($pings.Count) { $sorted = @($pings.ToArray() | Sort-Object); $gatewayTest.MedianMs = [Math]::Round($sorted[[int][Math]::Floor(($sorted.Count - 1) / 2)], 1) }
-        if ($pings.Count -eq 0) { $recommendations.Add('La passerelle ne répond pas aux pings. ICMP peut être filtré : vérifie aussi l’accès aux sites avant de conclure à une panne.') }
+        if ($pings.Count -eq 0) { $recommendations.Add('La passerelle ne répond pas aux pings. ICMP peut être filtré : vérifie aussi l''accès aux sites avant de conclure à une panne.') }
         elseif ($gatewayTest.MedianMs -gt 15) { $recommendations.Add("Latence élevée vers la box ($($gatewayTest.MedianMs) ms). Compare Wi-Fi et Ethernet et vérifie les usages locaux.") }
     }
     $dnsServers = @($configs | ForEach-Object { $_.DnsServers } | Where-Object { $_ } | Select-Object -Unique)
     $dnsTests = @()
     foreach ($server in $dnsServers) { $dnsTests += Measure-BoostDnsServer -Server $server -Runs $DnsRuns }
     $failedDns = @($dnsTests | Where-Object { $_.Successes -eq 0 })
-    if ($failedDns.Count) { $recommendations.Add('Au moins un DNS configuré ne répond pas au test. Vérifie qu’il est joignable et qu’il est bien celui attendu (box, entreprise ou contrôle parental).') }
+    if ($failedDns.Count) { $recommendations.Add('Au moins un DNS configuré ne répond pas au test. Vérifie qu''il est joignable et qu''il est bien celui attendu (box, entreprise ou contrôle parental).') }
     $slowDns = @($dnsTests | Where-Object { $_.MedianMs -gt 150 })
-    if ($slowDns.Count) { $recommendations.Add('La résolution DNS est lente sur ce test. Compare à un autre moment avant d’envisager un changement de serveur DNS.') }
-    if ($dnsTests.Count -eq 0) { $recommendations.Add('Aucun serveur DNS IPv4 à tester. Vérifie la configuration de l’interface.') }
+    if ($slowDns.Count) { $recommendations.Add('La résolution DNS est lente sur ce test. Compare à un autre moment avant d''envisager un changement de serveur DNS.') }
+    if ($dnsTests.Count -eq 0) { $recommendations.Add('Aucun serveur DNS IPv4 à tester. Vérifie la configuration de l''interface.') }
     if ($recommendations.Count -eq 0) { $recommendations.Add('Aucun problème évident détecté. Refais le diagnostic à un autre moment et compare Wi-Fi/Ethernet si possible.') }
     $result = [pscustomobject]@{
         TestedAt = (Get-Date).ToString('o'); ActiveAdapters = @($configs); WifiSignalPercent = $signal

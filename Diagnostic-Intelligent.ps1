@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 $module = Join-Path $PSScriptRoot 'Network-Diagnostics.psm1'
 Import-Module $module -Force
