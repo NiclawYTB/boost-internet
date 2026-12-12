@@ -16,7 +16,7 @@ Ce que ca ne fait PAS :
 - Aucun virus, aucune installation, aucun programme en arriere-plan.
 
 Pour tout annuler : double-clique sur ANNULER-Boost.bat. Tes anciens reglages
-sont sauvegardes dans sauvegarde-reglages.json (ne pas supprimer ce fichier).
+sont sauvegardes dans C:\ProgramData\BoostConnexion\sauvegarde-reglages.json (ne pas supprimer ce fichier).
 
 Les resultats dependent de ta box et de l'heure. Si ta connexion repondait
 deja vite, le gain sera faible : le rapport te le dit franchement.
