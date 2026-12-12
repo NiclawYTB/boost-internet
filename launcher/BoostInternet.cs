@@ -38,7 +38,7 @@ static class Program
                 if (p.ExitCode != 0)
                 {
                     if (err.Length > 600) err = err.Substring(0, 600) + "...";
-                    MessageBox.Show("Le tableau de bord n'a pas pu demarrer (Windows PowerShell 5.1 requis).\\n\\n" + err, "Boost Internet", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Le tableau de bord n'a pas pu demarrer (Windows PowerShell 5.1 requis).\n\n" + err, "Boost Internet", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return p.ExitCode;
                 }
             }
