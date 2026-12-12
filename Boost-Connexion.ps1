@@ -30,7 +30,15 @@ function Get-RealAdapters {
     $_.Name -notmatch 'vEthernet'
   }
 }
-function Get-Median($a) { $s = @($a | Sort-Object); if ($s.Count -eq 0) { return 0 }; $s[[int][math]::Floor(($s.Count - 1) / 2)] }
+function Get-Median($a) {
+  $values = @($a | Sort-Object)
+  if ($values.Count -eq 0) { return $null }
+  $middle = [int][math]::Floor($values.Count / 2)
+  if (($values.Count % 2) -eq 0) {
+    return ([double]$values[$middle - 1] + [double]$values[$middle]) / 2
+  }
+  return $values[$middle]
+}
 function Get-Pct($before, $after) { if ($before -le 0) { return 0 }; [math]::Round((($before - $after) / $before) * 100) }
 
 function Measure-Net {
