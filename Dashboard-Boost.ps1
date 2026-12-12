@@ -71,7 +71,7 @@ function Get-NetworkSummary {
    </Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
-   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
@@ -80,6 +80,9 @@ function Get-NetworkSummary {
    </Border>
    <Border Grid.Column="2" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
     <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
+   </Border>
+   <Border Grid.Column="3" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
+    <StackPanel><TextBlock Text="SCORE RÉSEAU" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="ScoreValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="/100" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="ScoreLabel" Text="En attente" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
   </Grid>
   <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -95,7 +98,7 @@ function Get-NetworkSummary {
        <StackPanel Grid.Column="2"><TextBlock Text="MAXIMUM" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="MaxPing" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
        <StackPanel Grid.Column="3"><TextBlock Text="JITTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="JitterValue" Text="—" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
       </Grid>
-      <Border Grid.Row="3" Background="#102A28" CornerRadius="8" Padding="11" Margin="0,17,0,0"><TextBlock Text="CONSEIL  ·  Compare le ping passerelle et le ping Internet pour repérer où la latence apparaît." Foreground="#9BD9C5" FontSize="10" TextWrapping="Wrap"/></Border>
+      <Border Grid.Row="3" Background="#102A28" CornerRadius="8" Padding="11" Margin="0,17,0,0"><StackPanel><TextBlock Text="RECOMMANDATIONS" Foreground="#65E0B0" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="ScoreAdvice" Text="Démarre la surveillance pour analyser ta connexion." Foreground="#C5E7DC" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/><TextBlock x:Name="ScoreConfidence" Text="Le score apparaît après 5 mesures valides." Foreground="#8194AA" FontSize="9" TextWrapping="Wrap" Margin="0,5,0,0"/></StackPanel></Border>
      </Grid>
     </Border>
     <StackPanel Grid.Column="1">
@@ -159,7 +162,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ScoreValue','ScoreLabel','ScoreAdvice','ScoreConfidence','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -449,6 +452,20 @@ function Complete-PingSample {
     $script:Controls.MinPing.Text = 'N/D'; $script:Controls.AvgPing.Text = 'N/D'; $script:Controls.MaxPing.Text = 'N/D'; $script:Controls.JitterValue.Text = 'N/D'
   }
   $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
+  $quality = Get-BoostNetworkQuality -Samples @($script:Samples)
+  if ($quality.Ready) {
+    $script:Controls.ScoreValue.Text = [string]$quality.Score
+    $script:Controls.ScoreLabel.Text = $quality.Label + ' · confiance ' + $quality.Confidence.ToLowerInvariant()
+    $script:Controls.ScoreValue.Foreground = if ($quality.Score -ge 75) { Get-Brush '#62D6A5' } elseif ($quality.Score -ge 55) { Get-Brush '#F2C66D' } else { Get-Brush '#FF9A76' }
+    $script:Controls.ScoreAdvice.Text = ($quality.Recommendations -join "`n")
+    $script:Controls.ScoreConfidence.Text = ('Basé sur {0} mesures valides · latence médiane {1:N1} ms · jitter {2:N1} ms · pertes {3:N1} %' -f $quality.SampleCount,$quality.LatencyMs,$quality.JitterMs,$quality.LossPercent)
+  } else {
+    $script:Controls.ScoreValue.Text = '—'
+    $script:Controls.ScoreLabel.Text = 'Collecte en cours'
+    $script:Controls.ScoreValue.Foreground = Get-Brush '#A8B9CC'
+    $script:Controls.ScoreAdvice.Text = $quality.Recommendations[0]
+    $script:Controls.ScoreConfidence.Text = ('{0} mesure(s) valide(s) · minimum 5' -f $quality.SampleCount)
+  }
   Draw-PingChart
 }
 $script:Timer.add_Tick({ Start-PingMeasure })
