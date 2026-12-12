@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Boost Internet")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 static class Program
 {
@@ -66,6 +66,21 @@ static class Program
     }
 
     public static bool Revert;
+
+    // Ouvre le rapport (html ou txt) le plus recent genere sur le Bureau par les scripts.
+    public static void OpenLatestReport()
+    {
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        FileInfo best = null;
+        foreach (string pattern in new string[] { "Rapport-Boost-Connexion-*.html", "Diagnostic-Reseau-*.txt" })
+            foreach (string file in Directory.GetFiles(desktop, pattern))
+            {
+                FileInfo fi = new FileInfo(file);
+                if (best == null || fi.LastWriteTime > best.LastWriteTime) best = fi;
+            }
+        if (best == null) { MessageBox.Show("Aucun rapport trouve sur le Bureau. Lance d abord un boost ou un diagnostic.", "Boost Internet"); return; }
+        Process.Start(new ProcessStartInfo(best.FullName) { UseShellExecute = true });
+    }
 }
 
 class MainForm : Form
@@ -73,7 +88,7 @@ class MainForm : Form
     public MainForm()
     {
         Text = "Boost Internet";
-        ClientSize = new Size(440, 420);
+        ClientSize = new Size(440, 500);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -96,6 +111,14 @@ class MainForm : Form
         AddButton(2, "Diagnostic reseau", "Lecture seule : cartes, DNS, passerelle, erreurs", delegate { Program.Revert = false; Program.Run("Diagnostic-Reseau.ps1", false, false); });
         AddButton(3, "Suivi de stabilite (1 min)", "Lecture seule : latence et pertes, export CSV", delegate { Program.Revert = false; Program.Run("Suivi-Connexion.ps1", false, false); });
         AddButton(4, "Tableau de bord en direct", "Ping, jitter, graphique, test de debit a la demande", delegate { Program.Revert = false; Program.Run("Dashboard-Boost.ps1", false, true); });
+        AddButton(5, "Ouvrir le dernier rapport", "Ouvre le rapport le plus recent depuis le Bureau", delegate { Program.OpenLatestReport(); });
+
+        LinkLabel link = new LinkLabel();
+        link.Text = "Boost Internet 1.1.0 - github.com/NiclawYTB/boost-internet";
+        link.Font = new Font("Segoe UI", 8.5f);
+        link.SetBounds(22, 474, 400, 18);
+        link.LinkClicked += delegate { Process.Start("https://github.com/NiclawYTB/boost-internet"); };
+        Controls.Add(link);
     }
 
     void AddButton(int i, string text, string hint, EventHandler click)
