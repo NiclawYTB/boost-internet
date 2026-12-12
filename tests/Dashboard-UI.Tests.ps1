@@ -19,6 +19,7 @@ Describe 'Dashboard XAML structure' {
     foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','StartButton','StopButton','IntervalSelector','GamingButton','SpeedTestButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
       $script:DashboardXaml.SelectSingleNode("//*[@x:Name='$name']", $script:Ns) | Should -Not -BeNullOrEmpty
     }
+    $script:DashboardXaml.SelectSingleNode("//*[@x:Name='IntervalSelector']", $script:Ns).SelectNodes('./ComboBoxItem').Count | Should -Be 3
   }
 
   It 'keeps the original source panels hidden so they can be moved into their own pages' {
