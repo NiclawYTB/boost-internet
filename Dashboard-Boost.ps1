@@ -513,6 +513,47 @@ $c.ReportButton.add_Click({
   }
 })
 
+$c.CopySummaryButton.add_Click({
+  $summary = @(
+    'BOOST INTERNET - RÉSUMÉ RÉSEAU'
+    ('Date : ' + (Get-Date -Format 'dd/MM/yyyy HH:mm:ss'))
+    ('Cible : ' + $script:PingTarget)
+    ('Carte : ' + $c.AdapterName.Text)
+    ('Score : ' + $script:ScoreValue.Text)
+    ('Ping moyen : ' + $c.AvgPing.Text)
+    ('Jitter : ' + $c.JitterValue.Text)
+    ('Pertes : ' + $c.LossValue.Text + ' %')
+    ('Mesures : ' + $script:Sent)
+    'Résultats indicatifs ; ICMP peut être filtré.'
+  ) -join [Environment]::NewLine
+  try {
+    [System.Windows.Clipboard]::SetText($summary)
+    $c.LastUpdate.Text = 'Résumé réseau copié dans le presse-papiers.'
+  } catch {
+    $c.LastUpdate.Text = 'Impossible de copier le résumé : ' + $_.Exception.Message
+  }
+})
+$c.ClearHistoryButton.add_Click({
+  if($script:Timer.IsEnabled) {
+    [System.Windows.MessageBox]::Show('Arrête la surveillance avant d''effacer les mesures.','Boost Internet') | Out-Null
+    return
+  }
+  $script:Samples.Clear()
+  $script:Sent = 0
+  $script:Lost = 0
+  $script:ScoreValue.Text = '— / 100'
+  $script:ScoreBar.Value = 0
+  $script:ScoreDescription.Text = 'Historique effacé — relance une mesure pour recalculer le score.'
+  $c.InternetPing.Text = '—'
+  $c.GatewayPing.Text = '—'
+  $c.LossValue.Text = '—'
+  $c.LossSub.Text = 'Aucune mesure'
+  $c.MinPing.Text = '—'; $c.AvgPing.Text = '—'; $c.MaxPing.Text = '—'; $c.JitterValue.Text = '—'
+  $c.ChartScale.Text = 'En attente'
+  $c.LastUpdate.Text = 'Mesures de la session effacées.'
+  Draw-PingChart
+})
+
 $c.ExportButton.add_Click({
   if($script:Samples.Count -eq 0){
     [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
