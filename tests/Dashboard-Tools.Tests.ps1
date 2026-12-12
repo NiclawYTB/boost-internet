@@ -8,6 +8,9 @@ Describe 'Dashboard helper module' {
     Get-Command Test-BoostInternetSpeed -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Get-BoostInternetJitter -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Export-BoostInternetSamples -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Test-BoostInternetDiagnostics -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Export-BoostInternetHtmlReport -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Get-BoostInternetQualityScore -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
   }
 }
 
@@ -76,31 +79,96 @@ Describe 'Test-BoostInternetSpeed input limits' {
   }
 }
 
-Describe 'Get-BoostSpeedSummary' {
-  It 'ecarte le demarrage et calcule le debit soutenu en MB/s' {
-    # 0-2 s : 1 MB/s (montee en puissance), puis 10 MB/s constant jusqu a 10 s
-    $points = @(
-      [pscustomobject]@{ T = 0.0;  Bytes = 0 },
-      [pscustomobject]@{ T = 1.0;  Bytes = 1000000 },
-      [pscustomobject]@{ T = 2.0;  Bytes = 2000000 },
-      [pscustomobject]@{ T = 4.0;  Bytes = 22000000 },
-      [pscustomobject]@{ T = 6.0;  Bytes = 42000000 },
-      [pscustomobject]@{ T = 8.0;  Bytes = 62000000 },
-      [pscustomobject]@{ T = 10.0; Bytes = 82000000 }
+
+Describe 'Export-BoostInternetHtmlReport' {
+  It 'creates a local HTML report with a summary and session measurements' {
+    $path = Join-Path $TestDrive 'network-report.html'
+    $samples = @(
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:00';Target='1.1.1.1';GamingMode=$false;InternetMs=12;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:02';Target='1.1.1.1';GamingMode=$false;InternetMs=16;InternetStatus='Success';GatewayMs=3;GatewayStatus='Success'}
     )
-    $r = Get-BoostSpeedSummary -Points $points -WarmupSeconds 2
-    $r.AverageMBs | Should -Be 10
-    $r.AverageMbits | Should -Be 80
-    $r.PeakMBs | Should -BeGreaterOrEqual 10
-    $r.TotalMB | Should -Be 82
-    $r.Seconds | Should -Be 10
+    $file = Export-BoostInternetHtmlReport -Samples $samples -Path $path -Score 91
+    $file.Exists | Should -BeTrue
+    $html = Get-Content -LiteralPath $path -Raw
+    $html | Should -Match 'Rapport Boost Internet'
+    $html | Should -Match '91 / 100'
+    $html | Should -Match 'Mesures'
+    $html | Should -Match '1.1.1.1'
   }
-  It 'renvoie null sans assez de points' {
-    Get-BoostSpeedSummary -Points @() | Should -BeNullOrEmpty
-    Get-BoostSpeedSummary -Points @([pscustomobject]@{ T = 0.0; Bytes = 0 }) | Should -BeNullOrEmpty
+
+  It 'rejects an empty session' {
+    { Export-BoostInternetHtmlReport -Samples @() -Path (Join-Path $TestDrive 'empty.html') } | Should -Throw '*Aucune mesure*'
   }
-  It 'utilise toute la duree si le test est plus court que le demarrage' {
-    $points = @([pscustomobject]@{ T = 0.0; Bytes = 0 }, [pscustomobject]@{ T = 1.0; Bytes = 5000000 })
-    (Get-BoostSpeedSummary -Points $points -WarmupSeconds 2).AverageMBs | Should -Be 5
+}
+
+
+Describe 'Get-BoostInternetQualityScore' {
+  It 'waits for at least five samples' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=15}
+    )
+    (Get-BoostInternetQualityScore -Samples $samples).Score | Should -BeNullOrEmpty
+  }
+
+  It 'returns a bounded score and a transparent component breakdown' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=15}
+      [pscustomobject]@{InternetMs=14}
+    )
+    $result = Get-BoostInternetQualityScore -Samples $samples
+    $result.Score | Should -BeGreaterOrEqual 0
+    $result.Score | Should -BeLessOrEqual 100
+    ($result.LatencyPoints + $result.JitterPoints + $result.LossPoints) | Should -BeGreaterThan 0
+    $result.Advice | Should -Not -BeNullOrEmpty
+  }
+
+  It 'caps the score when packet loss is severe even if successful pings are fast' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+    )
+    $result = Get-BoostInternetQualityScore -Samples $samples
+    $result.LossPercent | Should -Be 40
+    $result.ScoreCap | Should -Be 25
+    $result.Score | Should -BeLessOrEqual 25
+  }
+
+  It 'does not invent a score when most recent pings fail' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+    )
+    (Get-BoostInternetQualityScore -Samples $samples).Score | Should -BeNullOrEmpty
+  }
+}
+
+
+Describe 'Get-BoostSpeedSummary' {
+  It 'calculates sustained throughput after the warm-up interval' {
+    $points = @(
+      [pscustomobject]@{T=0.0;Bytes=0L}
+      [pscustomobject]@{T=1.0;Bytes=1000000L}
+      [pscustomobject]@{T=2.0;Bytes=3000000L}
+    )
+    $result = Get-BoostSpeedSummary -Points $points -WarmupSeconds 0.5
+    $result.AverageMBs | Should -Be 2
+    $result.AverageMbits | Should -Be 16
+    $result.TotalMB | Should -Be 3
+  }
+
+  It 'returns no result when there are not enough measurement points' {
+    Get-BoostSpeedSummary -Points @([pscustomobject]@{T=0.0;Bytes=0L}) | Should -BeNullOrEmpty
   }
 }

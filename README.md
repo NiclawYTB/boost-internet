@@ -9,7 +9,7 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 
 ## Version .exe (tout-en-un)
 
-Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit de 10 s avec compteur MB/s en temps réel, booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
+Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit (Mbps et MB/s), booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
 
 L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows. À chaque tag Git `v*`, GitHub Actions compile l'exe sur Windows et publie le binaire ainsi que son empreinte SHA-256 dans une Release. Le binaire compilé n'est pas conservé dans le dépôt.
 
@@ -58,9 +58,11 @@ Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la
 
 ## Tableau de bord (lecture seule)
 
-Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Un test de débit descendant / montant via Cloudflare (environ 7 Mo transférés) et un export CSV sont également disponibles, uniquement au clic.
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Le tableau de bord propose quatre pages indépendantes (Accueil, Vue d'ensemble, Réseau, Outils & tests), une navigation avec transition et un bouton « Optimiser maintenant » qui démarre les mesures sans modifier automatiquement les réglages Windows. Le score réseau indicatif sur 100 tient compte de la latence, du jitter et des pertes de paquets.
 
-La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
+La fréquence de surveillance est réglable (1, 2 ou 5 secondes) ; le mode Gaming force temporairement 1 seconde. L'interface permet aussi d'actualiser les informations de la carte réseau, de vérifier DNS/HTTPS, de mesurer le débit descendant / montant via Cloudflare (test court d'environ 7 Mo ou test en direct de 10 secondes plafonné à 250 Mo), de copier un résumé réseau, d'effacer la session et d'exporter les résultats en CSV ou en rapport HTML local. Elle conserve aussi les outils historiques de boost, de restauration des réglages, de diagnostic complet, de suivi de stabilité et d'ouverture du dernier rapport. Les actions de modification système demandent confirmation et élévation administrateur.
+
+La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées et le score n'est pas une garantie de performance en jeu. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
 
 ## Mode test (ne modifie rien)
 
@@ -80,12 +82,12 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 | `SUIVRE-Connexion.bat` | Lance le suivi de stabilité (1 minute, lecture seule) |
 | `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |
-| `tests/` | Tests Pester du script |
+| `tests/` | Tests Pester du script, du module et de la structure XAML du dashboard |
 | `.github/workflows/powershell.yml` | CI : vérification de syntaxe et tests sur Windows |
 | `.github/workflows/release-exe.yml` | Compilation Windows et publication de l'exe à chaque tag `v*` |
 | `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
 | `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
-| `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
+| `Dashboard-Tools.psm1` | Mesure de débit, jitter, diagnostic DNS/HTTPS et exports CSV/HTML |
 | `DASHBOARD.md` | Documentation du tableau de bord |
 | `launcher/BoostInternet.cs` | Source du lanceur `BoostInternet.exe` |
 | `Build-Exe.ps1` | Reconstruit l'exe avec le compilateur C# de Windows |
