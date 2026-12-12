@@ -78,6 +78,137 @@ function Get-BoostInternetJitter {
     [Math]::Round((($differences | Measure-Object -Average).Average), 2)
 }
 
+function Get-BoostSpeedSummary {
+    # Calcule le debit soutenu a partir de points (T = secondes, Bytes = octets cumules).
+    # Comme les sites de speedtest, le demarrage (montee en puissance TCP) est ecarte de la moyenne.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Points,
+        [double]$WarmupSeconds = 2
+    )
+    if ($Points.Count -lt 2) { return $null }
+    $last = $Points[$Points.Count - 1]
+    $warm = $null
+    foreach ($p in $Points) { if ($p.T -ge $WarmupSeconds) { $warm = $p; break } }
+    if ($null -eq $warm -or $warm.T -ge $last.T) { $warm = $Points[0] }
+    $seconds = $last.T - $warm.T
+    if ($seconds -le 0) { return $null }
+    $average = ($last.Bytes - $warm.Bytes) / $seconds / 1e6
+    # Pic : meilleure fenetre glissante d'environ 1 s apres le demarrage.
+    $peak = 0.0
+    foreach ($p in $Points) {
+        if ($p.T -lt $warm.T) { continue }
+        $ref = $null
+        foreach ($q in $Points) { if ($q.T -le ($p.T - 1)) { $ref = $q } else { break } }
+        if ($null -eq $ref) { continue }
+        $v = ($p.Bytes - $ref.Bytes) / ($p.T - $ref.T) / 1e6
+        if ($v -gt $peak) { $peak = $v }
+    }
+    [pscustomobject]@{
+        AverageMBs   = [Math]::Round($average, 2)
+        AverageMbits = [Math]::Round($average * 8, 1)
+        PeakMBs      = [Math]::Round($peak, 2)
+        PeakMbits    = [Math]::Round($peak * 8, 1)
+        TotalMB     = [Math]::Round($last.Bytes / 1e6, 1)
+        Seconds     = [Math]::Round($last.T, 1)
+    }
+}
+
+function Invoke-BoostLiveSpeedTest {
+    # Test de debit descendant chronometre (10 s par defaut), plusieurs connexions en parallele.
+    # $State est une table synchronisee partagee avec l'interface : Elapsed, Bytes, NowMBps, Series, Cancel, Result, Error.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$State,
+        [ValidateRange(3,30)][int]$DurationSeconds = 10,
+        [ValidateRange(1,8)][int]$Connections = 4,
+        [ValidateRange(0,10)][double]$WarmupSeconds = 2,
+        [long]$MaxBytes = 250MB
+    )
+    Add-Type -AssemblyName System.Net.Http
+    # Windows PowerShell 5.1 (.NET Framework) limite a 2 connexions simultanees par serveur : sans cela,
+    # la 3e connexion attend la fin d'une autre et le test reste bloque a 0.
+    [System.Net.ServicePointManager]::DefaultConnectionLimit = [Math]::Max(16, $Connections * 4)
+    [System.Net.ServicePointManager]::FindServicePoint([Uri]'https://speed.cloudflare.com').ConnectionLimit = [Math]::Max(16, $Connections * 4)
+    $handler = New-Object System.Net.Http.HttpClientHandler
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $client.Timeout = [TimeSpan]::FromSeconds(20)
+    $slots =New-Object System.Collections.Generic.List[object]
+    try {
+        function Open-BoostStream {
+            # Blocs de 50 Mo (le serveur refuse 100 Mo) : peu de requetes, donc moins de risque de limitation (429).
+            $uri = 'https://speed.cloudflare.com/__down?bytes=50000000&r=' + [guid]::NewGuid().ToString('N')
+            $resp = $null
+            for ($try = 0; $try -lt 4; $try++) {
+                $resp = $client.GetAsync($uri, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+                if ($resp.IsSuccessStatusCode) { break }
+                $code = [int]$resp.StatusCode
+                $resp.Dispose()
+                if ($try -eq 3) { throw "Le serveur de test a refuse la connexion (HTTP $code)." }
+                Start-Sleep -Milliseconds (400 * ($try + 1))
+            }
+            $slot = [pscustomobject]@{ Response = $resp; Stream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult(); Buffer = (New-Object byte[] 1048576); Task = $null }
+            $slot.Task = $slot.Stream.ReadAsync($slot.Buffer, 0, $slot.Buffer.Length)
+            $slot
+        }
+        function Close-BoostSlot($s) { try { $s.Stream.Dispose() } catch {}; try { $s.Response.Dispose() } catch {} }
+
+        for ($i = 0; $i -lt $Connections; $i++) { $slots.Add((Open-BoostStream)) }
+
+        $points = New-Object System.Collections.Generic.List[object]
+        $points.Add([pscustomobject]@{ T = 0.0; Bytes = 0L })
+        [long]$total = 0
+        $failures = 0
+        $lastSample = 0.0
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds -and -not $State.Cancel -and $total -lt $MaxBytes) {
+            $tasks = New-Object 'System.Threading.Tasks.Task[]' $slots.Count
+            for ($k = 0; $k -lt $slots.Count; $k++) { $tasks[$k] = $slots[$k].Task }
+            [void][System.Threading.Tasks.Task]::WaitAny($tasks, 100)
+            for ($i = 0; $i -lt $slots.Count; $i++) {
+                $s = $slots[$i]
+                if (-not $s.Task.IsCompleted) { continue }
+                $n = 0
+                if ($s.Task.IsFaulted -or $s.Task.IsCanceled) { $failures++ } else { $n = $s.Task.Result }
+                if ($n -gt 0) {
+                    $total += $n
+                    $s.Task = $s.Stream.ReadAsync($s.Buffer, 0, $s.Buffer.Length)
+                } else {
+                    # fin du bloc de 50 Mo (ou erreur) : on rouvre une connexion.
+                    # Si le serveur refuse (limitation), on abandonne cette connexion et on continue avec les autres.
+                    Close-BoostSlot $s
+                    try { $slots[$i] = Open-BoostStream }
+                    catch {
+                        $slots.RemoveAt($i); $i--
+                        if ($slots.Count -eq 0) { throw 'Le serveur de test a coupe toutes les connexions (limitation). Reessaie dans une minute.' }
+                    }
+                }
+            }
+            $t = $sw.Elapsed.TotalSeconds
+            if ($t - $lastSample -ge 0.2) {
+                $lastSample = $t
+                $points.Add([pscustomobject]@{ T = $t; Bytes = $total })
+                $ref = $points[0]
+                foreach ($p in $points) { if ($p.T -le ($t - 1)) { $ref = $p } else { break } }
+                $now = if ($t -gt $ref.T) { ($total - $ref.Bytes) / ($t - $ref.T) / 1e6 } else { 0 }
+                $State.Elapsed = $t
+                $State.Bytes = $total
+                $State.NowMBps = $now
+                [void]$State.Series.Add([Math]::Round($now, 2))
+            }
+        }
+        $points.Add([pscustomobject]@{ T = $sw.Elapsed.TotalSeconds; Bytes = $total })
+        $summary = Get-BoostSpeedSummary -Points $points.ToArray() -WarmupSeconds ([Math]::Min($WarmupSeconds, $sw.Elapsed.TotalSeconds / 2))
+        if ($null -eq $summary) { throw 'Aucune donnee recue pendant le test.' }
+        $State.Result = $summary
+    }
+    catch { $State.Error = $_.Exception.Message }
+    finally {
+        foreach ($s in $slots) { Close-BoostSlot $s }
+        $client.Dispose(); $handler.Dispose()
+    }
+}
+
 function Get-BoostInternetQualityScore {
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples)
@@ -227,4 +358,4 @@ $sampleHtml
     Get-Item -LiteralPath $Path
 }
 
-Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Test-BoostInternetDiagnostics, Export-BoostInternetHtmlReport, Get-BoostInternetQualityScore
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Test-BoostInternetDiagnostics, Export-BoostInternetHtmlReport, Get-BoostInternetQualityScore, Get-BoostSpeedSummary, Invoke-BoostLiveSpeedTest
