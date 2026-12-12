@@ -8,6 +8,8 @@ Describe 'Dashboard helper module' {
     Get-Command Test-BoostInternetSpeed -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Get-BoostInternetJitter -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Export-BoostInternetSamples -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Test-BoostInternetDiagnostics -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Export-BoostInternetHtmlReport -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
   }
 }
 
@@ -73,5 +75,27 @@ Describe 'Test-BoostInternetSpeed input limits' {
   It 'rejects uploads outside the safe configured range without starting a network test' {
     { Test-BoostInternetSpeed -UploadMegabytes 0 } | Should -Throw
     { Test-BoostInternetSpeed -UploadMegabytes 11 } | Should -Throw
+  }
+}
+
+
+Describe 'Export-BoostInternetHtmlReport' {
+  It 'creates a local HTML report with a summary and session measurements' {
+    $path = Join-Path $TestDrive 'network-report.html'
+    $samples = @(
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:00';Target='1.1.1.1';GamingMode=$false;InternetMs=12;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+      [pscustomobject]@{Time=[datetime]'2026-12-12T12:00:02';Target='1.1.1.1';GamingMode=$false;InternetMs=16;InternetStatus='Success';GatewayMs=3;GatewayStatus='Success'}
+    )
+    $file = Export-BoostInternetHtmlReport -Samples $samples -Path $path -Score 91
+    $file.Exists | Should -BeTrue
+    $html = Get-Content -LiteralPath $path -Raw
+    $html | Should -Match 'Rapport Boost Internet'
+    $html | Should -Match '91 / 100'
+    $html | Should -Match 'Mesures détaillées'
+    $html | Should -Match '1.1.1.1'
+  }
+
+  It 'rejects an empty session' {
+    { Export-BoostInternetHtmlReport -Samples @() -Path (Join-Path $TestDrive 'empty.html') } | Should -Throw '*Aucune mesure*'
   }
 }
