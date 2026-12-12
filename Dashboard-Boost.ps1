@@ -196,6 +196,8 @@ function Update-NetworkScore {
   $validPings = @($script:Samples | Where-Object { $null -ne $_.InternetMs } | ForEach-Object { [double]$_.InternetMs })
   if ($validPings.Count -gt 0) {
     $values.LatencyMs = ($validPings | Measure-Object -Average).Average
+  }
+  if ($script:Samples.Count -gt 0) {
     $jitterValue = Get-BoostInternetJitter -Samples @($script:Samples)
     if ($null -ne $jitterValue) { $values.JitterMs = [double]$jitterValue }
     $windowLost = @($script:Samples | Where-Object { $_.InternetStatus -ne 'Success' }).Count
