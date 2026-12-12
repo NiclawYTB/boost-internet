@@ -33,6 +33,8 @@ Avant puis après, sur la même machine :
 - temps moyen de réponse HTTP de 6 sites, avec nombre de réponses réussies et d'échecs (ce n'est pas un chargement complet de page dans un navigateur)
 - latence, gigue et pertes de paquets vers `1.1.1.1` (20 pings)
 
+Les requêtes DNS et HTTP qui échouent sont comptées séparément et exclues des moyennes : un échec rapide ne peut donc plus être interprété comme une excellente performance. Si aucune requête ne réussit pour une mesure, le rapport affiche `N/D` au lieu d'un faux `0 ms`.
+
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
 
 ## Mode test (ne modifie rien)
