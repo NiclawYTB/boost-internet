@@ -153,3 +153,22 @@ Describe 'Get-BoostInternetQualityScore' {
     (Get-BoostInternetQualityScore -Samples $samples).Score | Should -BeNullOrEmpty
   }
 }
+
+
+Describe 'Get-BoostSpeedSummary' {
+  It 'calculates sustained throughput after the warm-up interval' {
+    $points = @(
+      [pscustomobject]@{T=0.0;Bytes=0L}
+      [pscustomobject]@{T=1.0;Bytes=1000000L}
+      [pscustomobject]@{T=2.0;Bytes=3000000L}
+    )
+    $result = Get-BoostSpeedSummary -Points $points -WarmupSeconds 0.5
+    $result.AverageMBs | Should -Be 2
+    $result.AverageMbits | Should -Be 16
+    $result.TotalMB | Should -Be 3
+  }
+
+  It 'returns no result when there are not enough measurement points' {
+    Get-BoostSpeedSummary -Points @([pscustomobject]@{T=0.0;Bytes=0L}) | Should -BeNullOrEmpty
+  }
+}
