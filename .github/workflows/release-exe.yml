@@ -1,6 +1,7 @@
 name: Build Windows executable
 
 on:
+  pull_request:
   push:
     tags:
       - "v*"
@@ -25,12 +26,14 @@ jobs:
           if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'Invalid Windows executable header.' }
 
       - name: Create SHA-256 checksum
+        if: startsWith(github.ref, 'refs/tags/')
         shell: powershell
         run: |
           $hash = (Get-FileHash ./BoostInternet.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  BoostInternet.exe" | Set-Content -Path SHA256SUMS.txt -Encoding ASCII
 
       - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
