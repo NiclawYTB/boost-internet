@@ -17,6 +17,8 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
 - Diagnostic DNS et HTTPS séparé, exécuté en arrière-plan : mesure le temps de résolution du nom `www.cloudflare.com` et vérifie l'accès à une URL HTTPS. Le temps DNS peut être influencé par le cache système ; ce n'est pas une mesure directe du temps de réponse isolé du serveur DNS.
 - Génération d'un rapport HTML local avec synthèse, score disponible et détail des mesures de la session. Le fichier est créé sur le Bureau uniquement à la demande.
+- Copie du résumé réseau dans le presse-papiers pour partager rapidement les principaux indicateurs.
+- Effacement explicite de l'historique de la session (surveillance à l'arrêt), avec remise à zéro des statistiques et du score.
 - Export CSV de l'historique des mesures sur le Bureau.
 
 ## Confidentialité et fonctionnement
