@@ -20,3 +20,7 @@ sont sauvegardes dans C:\ProgramData\BoostConnexion\sauvegarde-reglages.json (ne
 
 Les resultats dependent de ta box et de l'heure. Si ta connexion repondait
 deja vite, le gain sera faible : le rapport te le dit franchement.
+
+Outils en lecture seule (ne modifient rien, sans droits administrateur) :
+- DIAGNOSTIC-Reseau.bat : fiche de ta configuration reseau, a partager pour un avis.
+- SUIVRE-Connexion.bat  : mesure la stabilite (pertes, latence) pendant 1 minute, avec export CSV.
