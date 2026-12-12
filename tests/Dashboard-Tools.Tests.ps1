@@ -7,6 +7,7 @@ Describe 'Dashboard helper module' {
   It 'exports the expected helper functions' {
     Get-Command Test-BoostInternetSpeed -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Get-BoostInternetJitter -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    Get-Command Get-BoostNetworkQuality -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     Get-Command Export-BoostInternetSamples -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
   }
 }
@@ -102,5 +103,57 @@ Describe 'Get-BoostSpeedSummary' {
   It 'utilise toute la duree si le test est plus court que le demarrage' {
     $points = @([pscustomobject]@{ T = 0.0; Bytes = 0 }, [pscustomobject]@{ T = 1.0; Bytes = 5000000 })
     (Get-BoostSpeedSummary -Points $points -WarmupSeconds 2).AverageMBs | Should -Be 5
+  }
+}
+
+
+Describe 'Get-BoostNetworkQuality' {
+  It 'waits for enough recent measurements before publishing a score' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=20;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+      [pscustomobject]@{InternetMs=21;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+      [pscustomobject]@{InternetMs=19;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+      [pscustomobject]@{InternetMs=22;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+    )
+    $result = Get-BoostNetworkQuality -Samples $samples
+    $result.Ready | Should -BeFalse
+    $result.Score | Should -BeNullOrEmpty
+  }
+
+  It 'gives a high score to a low-latency stable connection without packet loss' {
+    $samples = @()
+    foreach ($latency in @(20,21,19,22,20,21,20,19,22,21,20,20)) {
+      $samples += [pscustomobject]@{InternetMs=$latency;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+    }
+    $result = Get-BoostNetworkQuality -Samples $samples
+    $result.Ready | Should -BeTrue
+    $result.Score | Should -BeGreaterOrEqual 90
+    $result.Label | Should -Be 'Excellent'
+    $result.Confidence | Should -Be 'Moyenne'
+    $result.Recommendations.Count | Should -BeGreaterThan 0
+  }
+
+  It 'reduces the score and recommends investigation when packet loss and latency are high' {
+    $samples = @()
+    foreach ($i in 0..9) {
+      if ($i -in 2,6) {
+        $samples += [pscustomobject]@{InternetMs=$null;InternetStatus='TimedOut';GatewayMs=3;GatewayStatus='Success'}
+      } else {
+        $samples += [pscustomobject]@{InternetMs=180;InternetStatus='Success';GatewayMs=3;GatewayStatus='Success'}
+      }
+    }
+    $result = Get-BoostNetworkQuality -Samples $samples
+    $result.Ready | Should -BeTrue
+    $result.Score | Should -BeLessThan 55
+    ($result.Recommendations -join ' ') | Should -Match 'Pertes de paquets'
+  }
+
+  It 'uses the local gateway to distinguish a local latency issue from an upstream one' {
+    $samples = @()
+    foreach ($i in 0..11) {
+      $samples += [pscustomobject]@{InternetMs=110;InternetStatus='Success';GatewayMs=2;GatewayStatus='Success'}
+    }
+    $result = Get-BoostNetworkQuality -Samples $samples
+    ($result.Recommendations -join ' ') | Should -Match 'au-delà du réseau local'
   }
 }
