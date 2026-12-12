@@ -43,6 +43,12 @@ Double-clique sur `DIAGNOSTIC-Reseau.bat` pour générer un rapport sur le Burea
 
 Le rapport aide à repérer un problème local de carte ou de configuration. Il ne mesure pas à lui seul le débit réel de ta connexion.
 
+## Tableau de bord (lecture seule)
+
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, un graphique des 60 dernières mesures et les informations de la carte réseau. La surveillance démarre uniquement lorsque tu cliques sur le bouton prévu. Aucun réglage n'est modifié et aucune donnée n'est envoyée.
+
+La vitesse affichée correspond à la vitesse du lien réseau, pas au débit réel de ta connexion. Les mesures ICMP peuvent être filtrées par certains réseaux. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -59,6 +65,9 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `LISEZMOI.txt` | Mode d'emploi court |
 | `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
+| `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
+| `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
+| `DASHBOARD.md` | Documentation du tableau de bord |
 
 ## Compatibilité
 
