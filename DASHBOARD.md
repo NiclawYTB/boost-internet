@@ -9,20 +9,25 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Ping en direct vers une cible personnalisable (par défaut `1.1.1.1`) et vers la passerelle locale.
 - Pertes de paquets, latence minimum / moyenne / maximum et jitter (variation moyenne entre deux mesures réussies consécutives).
 - Graphique des 60 dernières mesures avec grille, échelle et repère de la dernière mesure.
-- Panneau « Optimisation » : booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport (les scripts doivent rester dans le même dossier que `Dashboard-Boost.ps1`).
-- Interface sombre retravaillée, cartes de statistiques, panneaux distincts et zone de contenu défilante pour les fenêtres plus petites.
+- Interface sombre avec quatre pages indépendantes (Accueil, Vue d’ensemble, Réseau, Outils & tests), affichées séparément dans une zone de contenu. La navigation applique une transition d’apparition et conserve les mesures en mémoire lors des changements de page.
+- Page d’accueil avec un bouton « Optimiser maintenant » qui lance le diagnostic de surveillance. Le bouton ne modifie aucun paramètre Windows : il collecte des mesures pour établir un état du réseau.
+- Score de qualité réseau sur 100, calculé après au moins cinq mesures à partir de la latence moyenne, du jitter et du taux de pertes récent. Le score est indicatif, affiché comme indisponible si les réponses ICMP sont insuffisantes, et ne constitue pas une garantie de performance en jeu.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
 - Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
-- Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires). Le résultat s'affiche en Mbps et en MB/s (1 MB/s = 8 Mbps), comme les tests de débit courants.
+- Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
+- Diagnostic DNS et HTTPS séparé, exécuté en arrière-plan : mesure le temps de résolution du nom `www.cloudflare.com` et vérifie l'accès à une URL HTTPS. Le temps DNS peut être influencé par le cache système ; ce n'est pas une mesure directe du temps de réponse isolé du serveur DNS.
+- Génération d'un rapport HTML local avec synthèse, score disponible et détail des mesures de la session. Le fichier est créé sur le Bureau uniquement à la demande.
+- Copie du résumé réseau dans le presse-papiers pour partager rapidement les principaux indicateurs.
+- Effacement explicite de l'historique de la session (surveillance à l'arrêt), avec remise à zéro des statistiques et du score.
 - Export CSV de l'historique des mesures sur le Bureau.
 
 ## Confidentialité et fonctionnement
 
-- La surveillance est arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance ».
+- La surveillance est arrêtée tant que l'utilisateur ne clique pas sur « Démarrer la surveillance » ou « Optimiser maintenant » depuis l'accueil.
 - Le test de débit ne démarre que si l'utilisateur clique sur son bouton.
 - Les pings sont réalisés localement avec ICMP ; le test de débit contacte `speed.cloudflare.com`.
 - Aucune télémétrie permanente, aucun compte et aucun réglage Windows ou réseau ne sont modifiés.
-- L'historique reste en mémoire pendant la session et n'est écrit sur disque que lorsque l'utilisateur demande l'export CSV.
+- L'historique reste en mémoire pendant la session et n'est écrit sur disque que lorsque l'utilisateur demande l'export CSV ou la génération du rapport HTML.
 - Le bouton « Arrêter » interrompt les mesures de ping.
 - Certains routeurs, pare-feu ou fournisseurs filtrent ICMP. Un échec de ping ne prouve donc pas à lui seul une panne Internet.
 - Le débit mesuré dépend du serveur de test, de la charge réseau et de l'heure. Ce n'est pas une garantie du débit disponible dans les jeux.
