@@ -128,6 +128,20 @@ Describe 'Get-BoostInternetQualityScore' {
     $result.Advice | Should -Not -BeNullOrEmpty
   }
 
+  It 'caps the score when packet loss is severe even if successful pings are fast' {
+    $samples = @(
+      [pscustomobject]@{InternetMs=12}
+      [pscustomobject]@{InternetMs=13}
+      [pscustomobject]@{InternetMs=14}
+      [pscustomobject]@{InternetMs=$null}
+      [pscustomobject]@{InternetMs=$null}
+    )
+    $result = Get-BoostInternetQualityScore -Samples $samples
+    $result.LossPercent | Should -Be 40
+    $result.ScoreCap | Should -Be 25
+    $result.Score | Should -BeLessOrEqual 25
+  }
+
   It 'does not invent a score when most recent pings fail' {
     $samples = @(
       [pscustomobject]@{InternetMs=$null}
