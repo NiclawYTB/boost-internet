@@ -70,7 +70,7 @@ try {
   $profiles = @(Get-NetConnectionProfile -ErrorAction Stop)
   $report.Add('--- PROFILS RESEAU ---')
   foreach ($profile in $profiles) {
-    $report.Add(('{0} : {1} ({2})' -f $profile.Name, $profile.NetworkCategory, $profile.IPv4Connectivity))
+    $report.Add(('Reseau : {0} (IPv4 : {1})' -f $profile.NetworkCategory, $profile.IPv4Connectivity))
   }
 } catch {
   $report.Add('Profils reseau : Non disponibles')
