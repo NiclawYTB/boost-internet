@@ -85,7 +85,7 @@ function Export-BoostInternetSamples {
         [Parameter(Mandatory)][string]$Path
     )
     if ($Samples.Count -eq 0) { throw 'Aucune mesure à exporter.' }
-    $Samples | Select-Object Time, InternetMs, InternetStatus, GatewayMs, GatewayStatus |
+    $Samples | Select-Object Time, Target, GamingMode, InternetMs, InternetStatus, GatewayMs, GatewayStatus |
         Export-Csv -LiteralPath $Path -NoTypeInformation -Encoding UTF8
     Get-Item -LiteralPath $Path
 }
