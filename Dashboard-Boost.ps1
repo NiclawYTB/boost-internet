@@ -12,6 +12,7 @@ function Get-Brush([string]$Hex) {
   $script:BrushCache[$Hex]
 }
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'Network-Quality.psm1') -Force
 
 function Get-DefaultGateway {
   $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
@@ -71,7 +72,7 @@ function Get-NetworkSummary {
    </Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
-   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
@@ -81,7 +82,10 @@ function Get-NetworkSummary {
    <Border Grid.Column="2" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
     <StackPanel><TextBlock Text="PERTES DE PAQUETS" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="LossValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="%" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="LossSub" Text="Sur les tests Internet" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
-  </Grid>
+
+    <Border Grid.Column="3" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
+     <StackPanel><TextBlock Text="SCORE RÉSEAU" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="NetworkScoreValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="/100" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/></StackPanel><TextBlock x:Name="NetworkScoreGrade" Text="En attente" Foreground="#65E0B0" FontSize="10" Margin="0,4,0,0"/><TextBlock x:Name="NetworkScoreCoverage" Text="Aucune mesure" Foreground="#8194AA" FontSize="9" Margin="0,3,0,0"/></StackPanel>
+    </Border>  </Grid>
   <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid MinHeight="470">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
@@ -99,6 +103,12 @@ function Get-NetworkSummary {
      </Grid>
     </Border>
     <StackPanel Grid.Column="1">
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
+       <TextBlock Text="Recommandations" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,9"/>
+       <TextBlock x:Name="NetworkRecommendations" Text="Démarre la surveillance pour analyser ta connexion." Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Border>
      <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Détails réseau" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="LOCAL" Foreground="#65E0B0" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
@@ -159,7 +169,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -179,6 +189,30 @@ $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
 $script:PingBusy = $false
 $script:SpeedBusy = $false
+$script:LatestDownloadMbps = $null
+$script:LatestUploadMbps = $null
+function Update-NetworkScore {
+  $values = @{}
+  $validPings = @($script:Samples | Where-Object { $null -ne $_.InternetMs } | ForEach-Object { [double]$_.InternetMs })
+  if ($validPings.Count -gt 0) {
+    $values.LatencyMs = ($validPings | Measure-Object -Average).Average
+    $jitterValue = Get-BoostInternetJitter -Samples @($script:Samples)
+    if ($null -ne $jitterValue) { $values.JitterMs = [double]$jitterValue }
+    if ($script:Sent -gt 0) { $values.PacketLossPercent = [Math]::Round(($script:Lost / [double]$script:Sent) * 100, 2) }
+  }
+  if ($null -ne $script:LatestDownloadMbps) { $values.DownloadMbps = $script:LatestDownloadMbps }
+  if ($null -ne $script:LatestUploadMbps) { $values.UploadMbps = $script:LatestUploadMbps }
+  if ($script:Samples.Count -gt 0) {
+    $gatewayPings = @($script:Samples | Where-Object { $null -ne $_.GatewayMs } | ForEach-Object { [double]$_.GatewayMs })
+    if ($gatewayPings.Count -gt 0) { $values.GatewayLatencyMs = ($gatewayPings | Measure-Object -Average).Average }
+  }
+  $quality = Get-BoostNetworkQuality @values
+  $script:Controls.NetworkScoreValue.Text = if ($null -ne $quality.Score) { [string]$quality.Score } else { '—' }
+  $script:Controls.NetworkScoreGrade.Text = $quality.Grade
+  $script:Controls.NetworkScoreCoverage.Text = "$($quality.CoveragePercent)% des indicateurs · $($quality.Confidence)"
+  $script:Controls.NetworkRecommendations.Text = [string]::Join("`n`n", [string[]]$quality.Recommendations)
+  $script:LatestNetworkQuality = $quality
+}
 $script:ModulePath = Join-Path $PSScriptRoot 'Dashboard-Tools.psm1'
 $script:Jobs = New-Object System.Collections.ArrayList
 # Un bloc de script ne peut pas s'executer sur un thread d'arriere-plan .NET (pas de runspace) :
@@ -449,6 +483,7 @@ function Complete-PingSample {
     $script:Controls.MinPing.Text = 'N/D'; $script:Controls.AvgPing.Text = 'N/D'; $script:Controls.MaxPing.Text = 'N/D'; $script:Controls.JitterValue.Text = 'N/D'
   }
   $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
+  Update-NetworkScore
   Draw-PingChart
 }
 $script:Timer.add_Tick({ Start-PingMeasure })
@@ -492,6 +527,9 @@ function Complete-SpeedTest {
   $script:Controls.SpeedTestButton.IsEnabled=$true
   if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
   $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
+  $script:LatestDownloadMbps = [double]$r.DownloadMbps
+  $script:LatestUploadMbps = [double]$r.UploadMbps
+  Update-NetworkScore
 }
 $c.SpeedTestButton.add_Click({
   if(-not $script:SpeedBusy){
