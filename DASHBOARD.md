@@ -1,6 +1,6 @@
 # Tableau de bord Boost Internet
 
-Lanceur : double-clique sur `DASHBOARD-Boost.bat`.
+Lanceur : double-clique sur `DASHBOARD-Boost.bat`. Le lanceur vérifie la présence du script et de son module avant d'ouvrir la fenêtre WPF.
 
 Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows. Aucun droit administrateur n'est requis pour les fonctions de surveillance.
 
@@ -8,7 +8,8 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 
 - Ping en direct vers une cible personnalisable (par défaut `1.1.1.1`) et vers la passerelle locale.
 - Pertes de paquets, latence minimum / moyenne / maximum et jitter (variation moyenne entre deux mesures réussies consécutives).
-- Graphique des 60 dernières mesures.
+- Graphique des 60 dernières mesures avec grille, échelle et repère de la dernière mesure.
+- Interface sombre retravaillée, cartes de statistiques, panneaux distincts et zone de contenu défilante pour les fenêtres plus petites.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
 - Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
 - Test de débit descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires).
