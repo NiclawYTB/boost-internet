@@ -216,7 +216,7 @@ $scoreLayout.Children.Add($script:ScoreDescription) | Out-Null; $scoreLayout.Chi
 $scoreCard.Child = $scoreLayout; $home.Children.Add($scoreCard) | Out-Null
 
 $homeInfo = New-Object System.Windows.Controls.TextBlock
-$homeInfo.Text = 'Le score est calculé localement à partir des mesures récentes. Il reste indisponible tant que les données sont insuffisantes. Le bouton lance un diagnostic : aucun paramètre système n’est changé.'
+$homeInfo.Text = 'Le score est calculé localement à partir des mesures récentes. Il reste indisponible tant que les données sont insuffisantes. Le bouton lance un diagnostic : aucun paramètre système n''est changé.'
 $homeInfo.TextWrapping = 'Wrap'; $homeInfo.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8194AA'); $homeInfo.Margin = '3,4,10,0'
 $home.Children.Add($homeInfo) | Out-Null
 
