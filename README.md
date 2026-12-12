@@ -4,6 +4,12 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 
 > ⚠️ Ça n'augmente **pas** le débit de ton abonnement. Ça réduit les temps d'attente (ouverture des pages, réactivité). Si ta connexion répondait déjà vite, le gain sera faible, et le rapport te le dit franchement.
 
+## Version .exe (tout-en-un)
+
+Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Un menu propose : booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et tableau de bord. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
+
+L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows.
+
 ## Utilisation
 
 1. Télécharge le dépôt (`Code` → `Download ZIP`) puis extrais **tout le dossier**.
@@ -69,6 +75,8 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
 | `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
 | `DASHBOARD.md` | Documentation du tableau de bord |
+| `launcher/BoostInternet.cs` | Source du lanceur `BoostInternet.exe` |
+| `Build-Exe.ps1` | Reconstruit l'exe avec le compilateur C# de Windows |
 
 ## Compatibilité
 
