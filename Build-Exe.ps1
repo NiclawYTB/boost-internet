@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 
 $compilerCandidates = @(
-    (Join-Path $env:WINDIR 'Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'),
-    (Join-Path $env:WINDIR 'Microsoft.NET\\Framework\\v4.0.30319\\csc.exe')
+    (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'),
+    (Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe')
 )
 $csc = $compilerCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 if (-not $csc) { throw 'Compilateur C# .NET Framework introuvable. Vérifie que .NET Framework 4.x est installé.' }
@@ -24,8 +24,8 @@ $missing = @($scripts | Where-Object { -not (Test-Path -LiteralPath (Join-Path $
 if ($missing.Count) { throw ('Packaging incomplet. Fichier(s) requis manquant(s) : ' + ($missing -join ', ')) }
 if (@($scripts | Select-Object -Unique).Count -ne $scripts.Count) { throw 'La liste des ressources contient des doublons.' }
 
-$launcher = Join-Path $root 'launcher\\BoostInternet.cs'
-if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Source du lanceur introuvable : launcher\\BoostInternet.cs' }
+$launcher = Join-Path $root 'launcher\BoostInternet.cs'
+if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Source du lanceur introuvable : launcher\BoostInternet.cs' }
 
 $resources = @($scripts | ForEach-Object {
     '/resource:"' + (Join-Path $root $_) + '",' + $_
@@ -46,7 +46,8 @@ try {
     }
 
     # Remplacement uniquement après compilation et validation réussies.
-    Move-Item -LiteralPath $staging -Destination $output -Force
+    if (Test-Path -LiteralPath $output) { [System.IO.File]::Replace($staging, $output, $null) }
+    else { [System.IO.File]::Move($staging, $output) }
     $file = Get-Item -LiteralPath $output
     [pscustomobject]@{
         Name = $file.Name
