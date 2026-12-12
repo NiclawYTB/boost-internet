@@ -24,6 +24,7 @@ Trois choses, rien d'autre :
 | Partage P2P de Windows Update coupé | Ta connexion n'envoie plus de mises à jour à d'autres PC |
 
 Aucun tweak TCP « magique », aucune installation, aucun programme en arrière-plan, aucune donnée envoyée nulle part.
+Si Windows ne permet pas d'appliquer ou de restaurer un réglage facultatif, le script affiche un avertissement au lieu de laisser croire que l'opération a réussi.
 
 ## Ce qui est mesuré
 

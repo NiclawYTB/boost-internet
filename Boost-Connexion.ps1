@@ -105,13 +105,17 @@ function Invoke-Boost {
         Set-NetAdapterPowerManagement -Name $a.Name -AllowComputerToTurnOffDevice Disabled -ErrorAction Stop
         Write-Host "  Economie d'energie de la carte desactivee : $($a.Name)"
       }
-    } catch {}
+    } catch {
+      Write-Warning "Impossible de modifier l'economie d'energie de $($a.Name) : $($_.Exception.Message)"
+    }
   }
   try {
     if (-not (Test-Path $DoKey)) { New-Item -Path $DoKey -Force | Out-Null }
     Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value 0 -Type DWord
     Write-Host "  Windows Update n'utilise plus ta connexion pour partager des mises a jour (envoi P2P coupe)."
-  } catch {}
+  } catch {
+    Write-Warning "Impossible de desactiver le partage P2P de Windows Update : $($_.Exception.Message)"
+  }
   Clear-DnsClientCache
   Start-Sleep -Seconds 3
 }
@@ -124,16 +128,21 @@ function Invoke-Restore {
     if (-not $a) { Write-Host "  Carte absente, ignoree : $($b.name)"; continue }
     if ($b.auto -or @($b.dns).Count -eq 0) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
     else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @($b.dns) }
-    if ($b.powerOff -eq 'Enabled') { try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop } catch {} }
+    if ($b.powerOff -eq 'Enabled') {
+      try { Set-NetAdapterPowerManagement -Name $b.name -AllowComputerToTurnOffDevice Enabled -ErrorAction Stop }
+      catch { Write-Warning "Impossible de restaurer l'economie d'energie de $($b.name) : $($_.Exception.Message)" }
+    }
     Write-Host "  Restaure : $($b.name)"
   }
   try {
     if ($bk.doExisted) { Set-ItemProperty -Path $DoKey -Name DODownloadMode -Value ([int]$bk.doMode) -Type DWord }
     else { Remove-ItemProperty -Path $DoKey -Name DODownloadMode -ErrorAction SilentlyContinue }
-  } catch {}
+  } catch {
+    Write-Warning "Impossible de restaurer le mode de partage de Windows Update : $($_.Exception.Message)"
+  }
   Clear-DnsClientCache
   Move-Item $Backup ($Backup + '.restaure') -Force
-  Write-Host "Reglages d'origine restaures." -ForegroundColor Green
+  Write-Host "Tentative de restauration terminee. Consulte les avertissements ci-dessus." -ForegroundColor Green
 }
 
 function Write-Report($b, $a) {
