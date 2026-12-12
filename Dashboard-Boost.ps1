@@ -108,9 +108,9 @@ function Get-NetworkSummary {
        <TextBox x:Name="TargetHost" Text="1.1.1.1"/>
        <TextBlock Text="FRÉQUENCE DE MESURE" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,12,0,5"/>
        <ComboBox x:Name="IntervalSelector" SelectedIndex="1" Background="#0A1420" Foreground="#EAF1FA" BorderBrush="#304258" Padding="7,5">
-        <ComboBoxItem Content="1 seconde" Tag="1"/>
-        <ComboBoxItem Content="2 secondes" Tag="2"/>
-        <ComboBoxItem Content="5 secondes" Tag="5"/>
+        <ComboBoxItem Content="1 seconde" Tag="1" Background="#0A1420" Foreground="#EAF1FA"/>
+        <ComboBoxItem Content="2 secondes" Tag="2" Background="#0A1420" Foreground="#EAF1FA"/>
+        <ComboBoxItem Content="5 secondes" Tag="5" Background="#0A1420" Foreground="#EAF1FA"/>
        </ComboBox>
        <Button x:Name="StartButton" Content="▶  Démarrer la surveillance" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,11,0,0" FontWeight="Bold"/>
        <Button x:Name="StopButton" Content="Arrêter la surveillance" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0" IsEnabled="False"/>
@@ -443,6 +443,11 @@ $c.StartButton.add_Click({
     if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\s'){[System.Windows.MessageBox]::Show('Entre une adresse IP ou un nom de domaine valide.','Boost Internet') | Out-Null;return}
     $script:PingTarget=$candidate;$c.InternetSub.Text='Cible : '+$script:PingTarget
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
+    $script:ScoreValue.Text='— / 100';$script:ScoreBar.Value=0
+    $script:ScoreDescription.Text='Collecte en cours — le score sera calculé après plusieurs mesures.'
+    $c.LossValue.Text='—';$c.LossSub.Text='Collecte en cours'
+    $c.MinPing.Text='—';$c.AvgPing.Text='—';$c.MaxPing.Text='—';$c.JitterValue.Text='—'
+    $c.ChartScale.Text='En attente'
     $c.StatusText.Text='Surveillance active'
     $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
