@@ -41,13 +41,16 @@ jobs:
         shell: powershell
         run: |
           [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-          if (-not (Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue)) {
-            Register-PSRepository -Default
-          }
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
-          Import-PackageProvider -Name NuGet -Force | Out-Null
-          Install-Module -Name Pester -MinimumVersion 5.0.0 -Repository PSGallery -Force -Scope CurrentUser -SkipPublisherCheck -Confirm:$false
+          $version = '5.7.1'
+          $modulePath = Join-Path $env:USERPROFILE ("Documents\WindowsPowerShell\Modules\Pester\{0}" -f $version)
+          $packagePath = Join-Path $env:TEMP ("Pester.{0}.nupkg" -f $version)
+          New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+          Invoke-WebRequest -Uri ("https://www.powershellgallery.com/api/v2/package/Pester/{0}" -f $version) -OutFile $packagePath -UseBasicParsing -TimeoutSec 120
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($packagePath, $modulePath)
+          $manifest = Get-ChildItem -Path $modulePath -Filter Pester.psd1 -Recurse | Select-Object -First 1
+          if (-not $manifest) { throw 'Pester module manifest was not found in the downloaded package.' }
+          Import-Module $manifest.FullName -Force
 
       - name: Run unit and launcher tests
         shell: powershell
