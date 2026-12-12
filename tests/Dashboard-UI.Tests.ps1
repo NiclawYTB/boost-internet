@@ -17,7 +17,7 @@ Describe 'Dashboard XAML structure' {
   }
 
   It 'contains all controls required by the diagnostic and export handlers' {
-    foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','RefreshNetworkButton','NetworkRefreshStatus','BoostButton','RevertButton','DiagButton','FollowButton','HtmlReportButton','ReportButton','StartButton','StopButton','IntervalSelector','GamingButton','SpeedTestButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
+    foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','RefreshNetworkButton','NetworkRefreshStatus','BoostButton','RevertButton','DiagButton','FollowButton','HtmlReportButton','ReportButton','StartButton','StopButton','IntervalSelector','GamingButton','SpeedTestButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
       $script:DashboardXaml.SelectSingleNode("//*[@x:Name='$name']", $script:Ns) | Should -Not -BeNullOrEmpty
     }
     $script:DashboardXaml.SelectSingleNode("//*[@x:Name='IntervalSelector']", $script:Ns).SelectNodes('./p:ComboBoxItem', $script:Ns).Count | Should -Be 3
