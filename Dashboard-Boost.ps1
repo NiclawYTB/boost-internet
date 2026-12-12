@@ -431,6 +431,7 @@ $script:Worker.add_RunWorkerCompleted({
       $script:ScoreBar.Value = $scoreResult.Score
       $script:ScoreDescription.Text = "$($scoreResult.Rating) · cible $script:PingTarget · ping $($scoreResult.AverageMs) ms · jitter $($scoreResult.JitterMs) ms · pertes $($scoreResult.LossPercent) %."
       $script:ScoreBreakdown.Text = ('Latence : {0:N0}/40 · Jitter : {1:N0}/30 · Pertes : {2:N0}/30' -f $scoreResult.LatencyPoints,$scoreResult.JitterPoints,$scoreResult.LossPoints)
+      if($scoreResult.ScoreCap -lt 100) { $script:ScoreBreakdown.Text += " · plafond pertes $($scoreResult.ScoreCap)/100" }
       $script:ScoreAdvice.Text = $scoreResult.Advice
     } else {
       $script:ScoreValue.Text = 'N/D'
