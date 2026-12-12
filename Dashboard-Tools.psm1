@@ -90,4 +90,100 @@ function Export-BoostInternetSamples {
     Get-Item -LiteralPath $Path
 }
 
-Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples
+
+function Test-BoostInternetDiagnostics {
+    [CmdletBinding()]
+    param([string]$HostName = 'www.cloudflare.com')
+    $dnsWatch = [Diagnostics.Stopwatch]::StartNew()
+    $dnsStatus = 'Success'
+    $addresses = @()
+    $dnsError = $null
+    try {
+        $addresses = @([System.Net.Dns]::GetHostAddresses($HostName) | ForEach-Object { $_.IPAddressToString })
+        if ($addresses.Count -eq 0) { throw 'Aucune adresse IP retournée.' }
+    } catch {
+        $dnsStatus = 'Failed'
+        $dnsError = $_.Exception.Message
+    }
+    $dnsWatch.Stop()
+
+    $httpWatch = [Diagnostics.Stopwatch]::StartNew()
+    $httpStatus = 'Failed'
+    $httpCode = $null
+    $httpError = $null
+    $handler = New-Object System.Net.Http.HttpClientHandler
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $client.Timeout = [TimeSpan]::FromSeconds(12)
+    try {
+        $response = $client.GetAsync('https://www.cloudflare.com/cdn-cgi/trace').GetAwaiter().GetResult()
+        $httpCode = [int]$response.StatusCode
+        if ($response.IsSuccessStatusCode) { $httpStatus = 'Success' }
+        else { $httpError = "Code HTTP $httpCode" }
+        $response.Dispose()
+    } catch {
+        $httpError = $_.Exception.Message
+    } finally {
+        $httpWatch.Stop()
+        $client.Dispose()
+        $handler.Dispose()
+    }
+
+    [pscustomobject]@{
+        HostName = $HostName
+        DnsStatus = $dnsStatus
+        DnsMilliseconds = [Math]::Round($dnsWatch.Elapsed.TotalMilliseconds, 1)
+        Addresses = $addresses
+        DnsError = $dnsError
+        HttpStatus = $httpStatus
+        HttpMilliseconds = [Math]::Round($httpWatch.Elapsed.TotalMilliseconds, 1)
+        HttpStatusCode = $httpCode
+        HttpError = $httpError
+        TestedAt = Get-Date
+    }
+}
+
+function Export-BoostInternetHtmlReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples,
+        [Parameter(Mandatory)][string]$Path,
+        [Nullable[int]]$Score = $null
+    )
+    if ($Samples.Count -eq 0) { throw 'Aucune mesure disponible pour créer le rapport.' }
+    $valid = @($Samples | Where-Object { $null -ne $_.InternetMs })
+    $average = if ($valid.Count) { [Math]::Round((($valid | Measure-Object -Property InternetMs -Average).Average),1) } else { $null }
+    $loss = [Math]::Round(100 * (@($Samples | Where-Object { $null -eq $_.InternetMs }).Count / [Math]::Max(1,$Samples.Count)),1)
+    $jitter = Get-BoostInternetJitter -Samples $Samples
+    $scoreText = if ($null -ne $Score) { "$Score / 100" } else { 'Non disponible' }
+    $summary = @(
+        [pscustomobject]@{Indicateur='Score réseau';Valeur=$scoreText}
+        [pscustomobject]@{Indicateur='Ping moyen';Valeur=$(if($null -ne $average){"$average ms"}else{'N/D'})}
+        [pscustomobject]@{Indicateur='Jitter';Valeur=$(if($null -ne $jitter){"$jitter ms"}else{'N/D'})}
+        [pscustomobject]@{Indicateur='Pertes estimées';Valeur="$loss %"}
+        [pscustomobject]@{Indicateur='Nombre de mesures';Valeur=$Samples.Count}
+    )
+    $summaryHtml = ($summary | ConvertTo-Html -Fragment -PreContent '<h2>Synthèse</h2>') -join [Environment]::NewLine
+    $sampleHtml = ($Samples | Select-Object Time,Target,InternetMs,InternetStatus,GatewayMs,GatewayStatus |
+        ConvertTo-Html -Fragment -PreContent '<h2>Mesures détaillées</h2>') -join [Environment]::NewLine
+    $html = @"
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rapport Boost Internet</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#09111c;color:#eaf1fa;margin:0;padding:32px}
+main{max-width:1000px;margin:auto}h1{color:#65e0b0}p{color:#9aabc0}
+table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#121d2b}
+th,td{padding:10px 12px;border:1px solid #2a3b4e;text-align:left}th{color:#65e0b0}
+small{color:#8294a8}
+</style></head><body><main><h1>Boost Internet</h1>
+<p>Rapport local généré le $(Get-Date -Format 'dd/MM/yyyy à HH:mm:ss'). Les résultats dépendent du réseau, du serveur et des éventuels filtres ICMP.</p>
+$summaryHtml
+$sampleHtml
+<small>Ce rapport est un diagnostic indicatif et ne garantit pas les performances en jeu.</small>
+</main></body></html>
+"@
+    Set-Content -LiteralPath $Path -Value $html -Encoding UTF8
+    Get-Item -LiteralPath $Path
+}
+
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Test-BoostInternetDiagnostics, Export-BoostInternetHtmlReport
