@@ -32,6 +32,10 @@ function Get-RealAdapters {
 }
 function Get-Median($a) { $s = @($a | Sort-Object); if ($s.Count -eq 0) { return 0 }; $s[[int][math]::Floor(($s.Count - 1) / 2)] }
 function Get-Pct($before, $after) { if ($before -le 0) { return 0 }; [math]::Round((($before - $after) / $before) * 100) }
+function Get-PctIfAvailable($before, $after) {
+  if ($null -eq $before -or $null -eq $after -or $before -le 0) { return $null }
+  Get-Pct $before $after
+}
 
 function Measure-Net {
   param([string]$Label)
@@ -159,13 +163,13 @@ function Invoke-Restore {
 
 function Write-Report($b, $a) {
   $rows = @(
-    @('Resolution DNS moyenne', "$(if ($null -ne $b.DnsAvg) { "$($b.DnsAvg) ms" } else { 'N/D' })", "$(if ($null -ne $a.DnsAvg) { "$($a.DnsAvg) ms" } else { 'N/D' })", (if ($null -ne $b.DnsAvg -and $null -ne $a.DnsAvg) { Get-Pct $b.DnsAvg $a.DnsAvg } else { $null })),
-    @('Resolution DNS mediane', "$(if ($null -ne $b.DnsMedian) { "$($b.DnsMedian) ms" } else { 'N/D' })", "$(if ($null -ne $a.DnsMedian) { "$($a.DnsMedian) ms" } else { 'N/D' })", (if ($null -ne $b.DnsMedian -and $null -ne $a.DnsMedian) { Get-Pct $b.DnsMedian $a.DnsMedian } else { $null })),
+    @('Resolution DNS moyenne', "$(if ($null -ne $b.DnsAvg) { "$($b.DnsAvg) ms" } else { 'N/D' })", "$(if ($null -ne $a.DnsAvg) { "$($a.DnsAvg) ms" } else { 'N/D' })", (Get-PctIfAvailable $b.DnsAvg $a.DnsAvg)),
+    @('Resolution DNS mediane', "$(if ($null -ne $b.DnsMedian) { "$($b.DnsMedian) ms" } else { 'N/D' })", "$(if ($null -ne $a.DnsMedian) { "$($a.DnsMedian) ms" } else { 'N/D' })", (Get-PctIfAvailable $b.DnsMedian $a.DnsMedian)),
     @('Requetes DNS reussies / echouees', "$($b.DnsSuccess) / $($b.DnsFailures)", "$($a.DnsSuccess) / $($a.DnsFailures)", $null),
-    @('Temps moyen de reponse HTTP (6 sites)', "$(if ($null -ne $b.Pages) { "$($b.Pages) ms" } else { 'N/D' })", "$(if ($null -ne $a.Pages) { "$($a.Pages) ms" } else { 'N/D' })", (if ($null -ne $b.Pages -and $null -ne $a.Pages) { Get-Pct $b.Pages $a.Pages } else { $null })),
+    @('Temps moyen de reponse HTTP (6 sites)', "$(if ($null -ne $b.Pages) { "$($b.Pages) ms" } else { 'N/D' })", "$(if ($null -ne $a.Pages) { "$($a.Pages) ms" } else { 'N/D' })", (Get-PctIfAvailable $b.Pages $a.Pages)),
     @('Reponses HTTP reussies / echouees', "$($b.PageSuccess) / $($b.PageFailures)", "$($a.PageSuccess) / $($a.PageFailures)", $null),
-    @('Latence (ping)', "$(if ($null -ne $b.PingAvg) { "$($b.PingAvg) ms" } else { 'N/D' })", "$(if ($null -ne $a.PingAvg) { "$($a.PingAvg) ms" } else { 'N/D' })", (if ($null -ne $b.PingAvg -and $null -ne $a.PingAvg) { Get-Pct $b.PingAvg $a.PingAvg } else { $null })),
-    @('Gigue (stabilite)', "$(if ($null -ne $b.Jitter) { "$($b.Jitter) ms" } else { 'N/D' })", "$(if ($null -ne $a.Jitter) { "$($a.Jitter) ms" } else { 'N/D' })", (if ($null -ne $b.Jitter -and $null -ne $a.Jitter) { Get-Pct $b.Jitter $a.Jitter } else { $null })),
+    @('Latence (ping)', "$(if ($null -ne $b.PingAvg) { "$($b.PingAvg) ms" } else { 'N/D' })", "$(if ($null -ne $a.PingAvg) { "$($a.PingAvg) ms" } else { 'N/D' })", (Get-PctIfAvailable $b.PingAvg $a.PingAvg)),
+    @('Gigue (stabilite)', "$(if ($null -ne $b.Jitter) { "$($b.Jitter) ms" } else { 'N/D' })", "$(if ($null -ne $a.Jitter) { "$($a.Jitter) ms" } else { 'N/D' })", (Get-PctIfAvailable $b.Jitter $a.Jitter)),
     @('Paquets perdus', "$($b.Loss) %", "$($a.Loss) %", $null)
   )
   $tr = ''
