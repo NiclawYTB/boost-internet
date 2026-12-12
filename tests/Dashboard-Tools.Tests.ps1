@@ -120,7 +120,7 @@ Describe 'Get-BoostNetworkQualityScore' {
   }
 
   It 'returns a high score for low latency, low jitter and no packet loss' {
-    $samples = @(10, 12, 11, 13, 12 | ForEach-Object { [pscustomobject]@{ InternetMs = $_ } })
+    $samples = @((10, 12, 11, 13, 12) | ForEach-Object { [pscustomobject]@{ InternetMs = $_ } })
 
     $result = Get-BoostNetworkQualityScore -Samples $samples
     $result.Score | Should -Be 100
