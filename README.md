@@ -11,7 +11,7 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 3. Attends environ 2 minutes sans rien télécharger ni regarder de vidéo.
 4. Le rapport avant/après s'ouvre et reste sur ton Bureau.
 
-Pour tout annuler : **`ANNULER-Boost.bat`**. Tes réglages d'origine sont sauvegardés dans `sauvegarde-reglages.json` (à ne pas supprimer).
+Pour tout annuler : **`ANNULER-Boost.bat`**. Tes réglages d'origine sont sauvegardés dans `C:\ProgramData\BoostConnexion\sauvegarde-reglages.json` (à ne pas supprimer). Si la restauration échoue en partie, la sauvegarde est conservée pour une nouvelle tentative.
 
 ## Ce que le script change
 
@@ -19,7 +19,7 @@ Trois choses, rien d'autre :
 
 | Réglage | Effet |
 |---|---|
-| DNS de la box → Cloudflare `1.1.1.1` + Quad9 `9.9.9.9` | Résolution des noms de sites plus rapide |
+| DNS → le plus rapide mesuré sur ton réseau parmi Cloudflare `1.1.1.1`, Google `8.8.8.8` et Quad9 `9.9.9.9` | Résolution des noms de sites plus rapide. Le DNS n'est changé que s'il est nettement plus rapide que l'actuel |
 | Économie d'énergie de la carte réseau désactivée | Évite les micro-coupures et la latence au réveil |
 | Partage P2P de Windows Update coupé | Ta connexion n'envoie plus de mises à jour à d'autres PC |
 
@@ -37,15 +37,11 @@ Les requêtes DNS et HTTP qui échouent sont comptées séparément et exclues d
 
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
 
-## Vérification automatique du code
+## Diagnostic réseau (lecture seule)
 
-Chaque push sur `main` et chaque Pull Request lance une validation Windows PowerShell 5.1 : analyse syntaxique de tous les fichiers PowerShell, puis tests automatisés avec Pester. Les tests couvrent les calculs de médiane (échantillons vides, pairs, impairs et décimaux), les variations en pourcentage, l'affichage des mesures indisponibles et les scripts de lancement/restauration.
+Double-clique sur `DIAGNOSTIC-Reseau.bat` pour générer un rapport sur le Bureau. Il indique les cartes actives, leur vitesse de lien, les adresses IPv4, la passerelle, les DNS, le MTU et les compteurs d'erreurs/rejets disponibles. Cette commande ne demande pas les droits administrateur et ne modifie aucun réglage.
 
-Pour lancer les tests localement après avoir installé Pester 5 :
-
-```powershell
-Invoke-Pester -Path ./tests
-```
+Le rapport aide à repérer un problème local de carte ou de configuration. Il ne mesure pas à lui seul le débit réel de ta connexion.
 
 ## Mode test (ne modifie rien)
 
@@ -60,10 +56,9 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `LANCER-Boost.bat` | Lance le script en administrateur |
 | `ANNULER-Boost.bat` | Restaure les réglages d'origine |
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
-| `Network-Benchmark.Helpers.psm1` | Fonctions statistiques et formatage testables |
-| `tests/Helpers.Tests.ps1` | Tests automatisés Pester |
-| `.github/workflows/powershell.yml` | Vérification automatique sur GitHub Actions |
 | `LISEZMOI.txt` | Mode d'emploi court |
+| `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
+| `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 
 ## Compatibilité
 
@@ -76,3 +71,10 @@ Fourni tel quel, sans garantie. Les réglages sont réversibles avec `ANNULER-Bo
 ## Licence
 
 MIT, voir [LICENSE](LICENSE).
+
+## Sécurité
+
+- **Le DNS est testé avant d'être changé** : le script compare le DNS actuel et les trois DNS publics, et ne change rien si l'actuel est déjà aussi rapide.
+- **Contrôle après changement** : si la résolution des sites échoue ou devient plus lente, les anciens DNS sont remis automatiquement.
+- **PC d'entreprise** (joint à un domaine) : le DNS n'est jamais modifié, pour ne pas casser l'accès aux serveurs internes.
+- Le rapport liste ce qui a été appliqué, ce qui ne l'a pas été et pourquoi, et le comparatif des DNS testés.

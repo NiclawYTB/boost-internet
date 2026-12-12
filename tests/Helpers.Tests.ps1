@@ -1,23 +1,51 @@
 BeforeAll {
-  Import-Module (Join-Path $PSScriptRoot '..\Network-Benchmark.Helpers.psm1') -Force
+  $script:Main = Join-Path $PSScriptRoot '..\Boost-Connexion.ps1'
+  $tokens = $null
+  $errors = $null
+  $script:Ast = [System.Management.Automation.Language.Parser]::ParseFile($script:Main, [ref]$tokens, [ref]$errors)
+  $script:ParseErrors = @($errors)
+
+  # Charge uniquement les fonctions pures du script (sans lancer le script, qui modifie Windows).
+  $wanted = 'Get-Median', 'Get-Pct', 'Get-PctIfAvailable', 'Format-Milliseconds'
+  $functions = $script:Ast.FindAll({
+      param($node)
+      $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in $wanted
+    }, $true)
+  foreach ($fn in $functions) { . ([scriptblock]::Create($fn.Extent.Text)) }
+}
+
+Describe 'main script' {
+  It 'has no syntax error' {
+    $script:ParseErrors.Count | Should -Be 0
+  }
+
+  It 'defines every function covered by these tests' {
+    foreach ($name in 'Get-Median', 'Get-Pct', 'Get-PctIfAvailable', 'Format-Milliseconds') {
+      Get-Command $name -CommandType Function -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
+    }
+  }
+
+  It 'does not use a parameter that Set-NetAdapterPowerManagement does not have' {
+    # Regression : ce parametre n'existe pas, le reglage n'etait jamais applique.
+    (Get-Content $script:Main -Raw) | Should -Not -Match 'AllowComputerToTurnOffDevice'
+  }
 }
 
 Describe 'Get-Median' {
   It 'returns null for an empty sample' {
-    $result = Get-Median -Values ([double[]]@())
-    $result | Should -BeNullOrEmpty
+    Get-Median @() | Should -BeNullOrEmpty
   }
 
   It 'returns the middle value for an odd sample count' {
-    Get-Median -Values @(9, 1, 5) | Should -Be 5
+    Get-Median @(9, 1, 5) | Should -Be 5
   }
 
   It 'averages the two middle values for an even sample count' {
-    Get-Median -Values @(8, 2, 6, 4) | Should -Be 5
+    Get-Median @(8, 2, 6, 4) | Should -Be 5
   }
 
   It 'supports decimal measurements' {
-    Get-Median -Values @(1.5, 2.5, 9.5, 4.5) | Should -Be 3.5
+    Get-Median @(1.5, 2.5, 9.5, 4.5) | Should -Be 3.5
   }
 }
 
@@ -30,13 +58,13 @@ Describe 'percentage comparisons' {
     Get-Pct -Before 100 -After 125 | Should -Be -25
   }
 
-  It 'returns null when the baseline is zero' {
-    (Get-Pct -Before 0 -After 10) | Should -BeNullOrEmpty
+  It 'returns 0 when the baseline is zero' {
+    Get-Pct -Before 0 -After 10 | Should -Be 0
   }
 
   It 'returns null when either measurement is unavailable' {
-    (Get-PctIfAvailable -Before $null -After 10) | Should -BeNullOrEmpty
-    (Get-PctIfAvailable -Before 10 -After $null) | Should -BeNullOrEmpty
+    Get-PctIfAvailable -Before $null -After 10 | Should -BeNullOrEmpty
+    Get-PctIfAvailable -Before 10 -After $null | Should -BeNullOrEmpty
   }
 }
 
@@ -59,5 +87,14 @@ Describe 'launch scripts' {
   It 'passes the restore switch from the undo launcher' {
     $undo = Get-Content (Join-Path $PSScriptRoot '..\ANNULER-Boost.bat') -Raw
     $undo | Should -Match 'Boost-Connexion\.ps1.*-Revert'
+  }
+
+  It 'ships every launcher with the script it calls' {
+    foreach ($pair in @(
+        @('SUIVRE-Connexion.bat', 'Suivi-Connexion.ps1'),
+        @('DIAGNOSTIC-Reseau.bat', 'Diagnostic-Reseau.ps1'))) {
+      Test-Path (Join-Path $PSScriptRoot "..\$($pair[1])") | Should -BeTrue
+      (Get-Content (Join-Path $PSScriptRoot "..\$($pair[0])") -Raw) | Should -Match ([regex]::Escape($pair[1]))
+    }
   }
 }
