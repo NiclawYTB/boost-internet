@@ -96,7 +96,9 @@ function Get-BoostInternetQualityScore {
     $latencyPoints = 40 * [Math]::Max(0,[Math]::Min(1,(150 - $average)/140))
     $jitterPoints = 30 * [Math]::Max(0,[Math]::Min(1,(50 - $jitter)/48))
     $lossPoints = 30 * [Math]::Max(0,1-($loss/10))
-    $score = [int][Math]::Round([Math]::Max(0,[Math]::Min(100,$latencyPoints+$jitterPoints+$lossPoints)))
+    $rawScore = [Math]::Max(0,[Math]::Min(100,$latencyPoints+$jitterPoints+$lossPoints))
+    $scoreCap = if($loss -ge 20){25}elseif($loss -ge 10){40}elseif($loss -ge 5){60}elseif($loss -ge 2){80}else{100}
+    $score = [int][Math]::Round([Math]::Min($scoreCap,$rawScore))
     $rating = if($score -ge 85){'Excellent'}elseif($score -ge 70){'Bon'}elseif($score -ge 50){'Moyen'}else{'À améliorer'}
     $advice = if($loss -ge 2){'Vérifie le Wi-Fi, rapproche-toi du routeur ou teste en Ethernet si possible.'}
         elseif($average -ge 80){'Compare la latence sur Ethernet et Wi-Fi, puis vérifie la charge réseau locale.'}
@@ -104,6 +106,7 @@ function Get-BoostInternetQualityScore {
         else{'Les mesures récentes sont plutôt stables. Refais un test à un autre moment pour comparer.'}
     [pscustomobject]@{
         Score=$score
+        ScoreCap=$scoreCap
         LatencyPoints=[Math]::Round($latencyPoints,1)
         JitterPoints=[Math]::Round($jitterPoints,1)
         LossPoints=[Math]::Round($lossPoints,1)
