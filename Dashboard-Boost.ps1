@@ -574,7 +574,7 @@ $window.add_Loaded({
   # Fondu global court : le contenu apparaît sans bloquer le thread UI.
   $window.BeginAnimation(
     [System.Windows.UIElement]::OpacityProperty,
-    (New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [TimeSpan]::FromMilliseconds(240)))
+    ([System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(240)))
   )
 
   # Décalage léger des cartes principales pour donner une hiérarchie visuelle.
@@ -585,11 +585,11 @@ $window.add_Loaded({
     $_.Background -is [System.Windows.Media.SolidColorBrush]
   })) {
     $panel.Opacity = 0
-    $panel.RenderTransform = New-Object System.Windows.Media.TranslateTransform(0, 9)
+    $panel.RenderTransform = [System.Windows.Media.TranslateTransform]::new(0.0, 9.0)
     $delay = [TimeSpan]::FromMilliseconds(35 * $index)
-    $fade = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, [TimeSpan]::FromMilliseconds(260))
+    $fade = [System.Windows.Media.Animation.DoubleAnimation]::new(0.0, 1.0, [TimeSpan]::FromMilliseconds(260))
     $fade.BeginTime = $delay
-    $move = New-Object System.Windows.Media.Animation.DoubleAnimation(9, 0, [TimeSpan]::FromMilliseconds(300))
+    $move = [System.Windows.Media.Animation.DoubleAnimation]::new(9.0, 0.0, [TimeSpan]::FromMilliseconds(300))
     $move.BeginTime = $delay
     $panel.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
     $panel.RenderTransform.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $move)
