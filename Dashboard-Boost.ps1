@@ -58,7 +58,7 @@ function Get-NetworkSummary {
 </Window>
 '@
 $reader = New-Object System.Xml.XmlNodeReader $xaml
-$window = [Windows.Markup.XamlReader]::Load($reader)
+$window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
 foreach ($name in @('StatusDot','StatusText','InternetPing','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
@@ -76,7 +76,7 @@ $script:Samples = New-Object System.Collections.ArrayList
 $script:Sent = 0
 $script:Lost = 0
 $script:Worker = New-Object System.ComponentModel.BackgroundWorker
-$script:Timer = New-Object Windows.Threading.DispatcherTimer
+$script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
 
 function Draw-PingChart {
@@ -86,24 +86,24 @@ function Draw-PingChart {
   $height = [Math]::Max(10,$canvas.ActualHeight)
   if ($width -le 10 -or $height -le 10) { return }
   foreach ($fraction in @(0.25,0.5,0.75)) {
-    $line = New-Object Windows.Shapes.Line
+    $line = New-Object System.Windows.Shapes.Line
     $line.X1=0; $line.X2=$width; $line.Y1=$height*$fraction; $line.Y2=$height*$fraction
-    $line.Stroke=[Windows.Media.BrushConverter]::new().ConvertFromString('#263445')
+    $line.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#263445')
     $line.StrokeThickness=1
     [void]$canvas.Children.Add($line)
   }
   $values = @($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
   if ($values.Count -lt 2) { return }
   $maxValue = [Math]::Max(20,(($values | Measure-Object -Maximum).Maximum*1.2))
-  $points = New-Object Windows.Media.PointCollection
+  $points = New-Object System.Windows.Media.PointCollection
   for ($i=0;$i -lt $values.Count;$i++) {
     $x=6+(($width-12)*$i/[Math]::Max(1,($values.Count-1)))
     $y=($height-8)-(($values[$i]/$maxValue)*($height-16))
-    [void]$points.Add(([Windows.Point]::new($x,$y)))
+    [void]$points.Add(([System.Windows.Point]::new($x,$y)))
   }
-  $polyline=New-Object Windows.Shapes.Polyline
+  $polyline=New-Object System.Windows.Shapes.Polyline
   $polyline.Points=$points
-  $polyline.Stroke=[Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+  $polyline.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
   $polyline.StrokeThickness=2.5
   [void]$canvas.Children.Add($polyline)
   $script:Controls.ChartScale.Text=('Échelle : {0:N0} ms' -f $maxValue)
@@ -130,18 +130,18 @@ $script:Worker.add_RunWorkerCompleted({
   if($s.InternetStatus -eq 'Success'){
     $script:Sent++
     $script:Controls.InternetPing.Text=('{0:N0}' -f $s.InternetMs)
-    $script:Controls.InternetPing.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
   }else{
     $script:Sent++;$script:Lost++
     $script:Controls.InternetPing.Text='—'
-    $script:Controls.InternetPing.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
+    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
   }
   if($s.GatewayStatus -eq 'Success'){
     $script:Controls.GatewayPing.Text=('{0:N0}' -f $s.GatewayMs)
-    $script:Controls.GatewayPing.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
   }else{
     $script:Controls.GatewayPing.Text='—'
-    $script:Controls.GatewayPing.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
+    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
   }
   $loss=if($script:Sent){[Math]::Round(($script:Lost/$script:Sent)*100,1)}else{0}
   $script:Controls.LossValue.Text=('{0:N1}' -f $loss)
@@ -160,7 +160,7 @@ $c.StartButton.add_Click({
   if(-not $script:Timer.IsEnabled){
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
     $c.StatusText.Text='Surveillance active'
-    $c.StatusDot.Fill=[Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+    $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
@@ -170,7 +170,7 @@ $c.StartButton.add_Click({
 $c.StopButton.add_Click({
   $script:Timer.Stop()
   $c.StatusText.Text='Surveillance arrêtée'
-  $c.StatusDot.Fill=[Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
+  $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
   $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
   $c.LastUpdate.Text='Surveillance en pause'
 })
