@@ -422,39 +422,21 @@ $script:Worker.add_RunWorkerCompleted({
     $script:Controls.JitterValue.Text=if($null -ne $jitter){('{0:N1} ms' -f $jitter)}else{'—'}
   }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D';$script:Controls.JitterValue.Text='N/D'}
   $script:Controls.LastUpdate.Text=('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
-  # Score indicatif sur 100 : latence (40 %), jitter (30 %), pertes (30 %).
-  # On exige au moins 5 mesures pour éviter un score trompeur au démarrage.
+  # Le calcul est centralisé dans le module pour être couvert par les tests unitaires.
   if ($script:Sent -ge 5) {
-    $recent = @($script:Samples | Select-Object -Last 30)
-    $successful = @($recent | Where-Object {$null -ne $_.InternetMs})
-    if ($successful.Count -ge 3) {
-      $avgRecent = [double](($successful | Measure-Object -Property InternetMs -Average).Average)
-      $jitterRecent = Get-BoostInternetJitter -Samples $recent
-      if ($null -eq $jitterRecent) { $jitterRecent = 100 }
-      $recentLoss = 100 * (@($recent | Where-Object {$null -eq $_.InternetMs}).Count / [Math]::Max(1,$recent.Count))
-      $latencyPoints = 40 * [Math]::Max(0,[Math]::Min(1,(150 - $avgRecent)/140))
-      $jitterPoints = 30 * [Math]::Max(0,[Math]::Min(1,(50 - $jitterRecent)/48))
-      $lossPoints = 30 * [Math]::Max(0,1-($recentLoss/10))
-      $score = [int][Math]::Round([Math]::Max(0,[Math]::Min(100,$latencyPoints+$jitterPoints+$lossPoints)))
-      $script:ScoreValue.Text = "$score / 100"
-      $script:ScoreBar.Value = $score
-      $rating = if($score -ge 85){'Excellent'}elseif($score -ge 70){'Bon'}elseif($score -ge 50){'Moyen'}else{'À améliorer'}
-      $script:ScoreDescription.Text = "$rating · ping moyen $([Math]::Round($avgRecent,1)) ms · jitter $([Math]::Round($jitterRecent,1)) ms · pertes $([Math]::Round($recentLoss,1)) %."
-      $script:ScoreBreakdown.Text = ('Latence : {0:N0}/40 · Jitter : {1:N0}/30 · Pertes : {2:N0}/30' -f $latencyPoints,$jitterPoints,$lossPoints)
-      if($recentLoss -ge 2) {
-        $script:ScoreAdvice.Text = 'Conseil : vérifie le Wi-Fi, rapproche-toi du routeur ou teste en Ethernet si possible.'
-      } elseif($avgRecent -ge 80) {
-        $script:ScoreAdvice.Text = 'Conseil : compare la latence sur Ethernet et Wi-Fi, puis vérifie la charge réseau locale.'
-      } elseif($jitterRecent -ge 20) {
-        $script:ScoreAdvice.Text = 'Conseil : recherche une saturation du réseau local ou des interférences Wi-Fi.'
-      } else {
-        $script:ScoreAdvice.Text = 'Les mesures récentes sont plutôt stables. Refais un test à un autre moment pour comparer.'
-      }
+    $scoreResult = Get-BoostInternetQualityScore -Samples @($script:Samples)
+    if ($null -ne $scoreResult.Score) {
+      $script:ScoreValue.Text = "$($scoreResult.Score) / 100"
+      $script:ScoreBar.Value = $scoreResult.Score
+      $script:ScoreDescription.Text = "$($scoreResult.Rating) · ping moyen $($scoreResult.AverageMs) ms · jitter $($scoreResult.JitterMs) ms · pertes $($scoreResult.LossPercent) %."
+      $script:ScoreBreakdown.Text = ('Latence : {0:N0}/40 · Jitter : {1:N0}/30 · Pertes : {2:N0}/30' -f $scoreResult.LatencyPoints,$scoreResult.JitterPoints,$scoreResult.LossPoints)
+      $script:ScoreAdvice.Text = $scoreResult.Advice
     } else {
       $script:ScoreValue.Text = 'N/D'
+      $script:ScoreBar.Value = 0
       $script:ScoreDescription.Text = 'Pas assez de réponses ICMP pour calculer un score fiable.'
       $script:ScoreBreakdown.Text = 'Latence : N/D · Jitter : N/D · Pertes : N/D'
-      $script:ScoreAdvice.Text = 'Le serveur ou le réseau peut filtrer les pings ; essaie une autre cible.'
+      $script:ScoreAdvice.Text = $scoreResult.Advice
     }
   }
   Draw-PingChart
