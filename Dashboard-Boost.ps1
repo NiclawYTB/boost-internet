@@ -112,6 +112,9 @@ function Get-NetworkSummary {
        <TextBlock Text="TEST DE DÉBIT" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
        <Button x:Name="SpeedTestButton" Content="Mesurer le débit (7 Mo)" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,7,0,0" FontWeight="Bold"/>
        <TextBlock x:Name="SpeedResult" Text="Test non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Button x:Name="DiagnosticsButton" Content="Vérifier DNS et HTTPS" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
+       <TextBlock x:Name="DiagnosticsResult" Text="Diagnostic DNS / HTTPS non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Button x:Name="ReportButton" Content="Générer un rapport HTML" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
        <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
        <TextBlock x:Name="LastUpdate" Text="Prêt · Démarre la surveillance pour collecter des mesures." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
       </StackPanel>
@@ -126,7 +129,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -265,6 +268,7 @@ $script:GamingMode = $false
 $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
 $script:SpeedWorker = New-Object System.ComponentModel.BackgroundWorker
+$script:DiagnosticsWorker = New-Object System.ComponentModel.BackgroundWorker
 $script:Worker = New-Object System.ComponentModel.BackgroundWorker
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
@@ -465,6 +469,61 @@ $c.SpeedTestButton.add_Click({
     $script:SpeedWorker.RunWorkerAsync()
   }
 })
+$script:DiagnosticsWorker.add_DoWork({
+  param($sender,$e)
+  $e.Result = Test-BoostInternetDiagnostics -HostName 'www.cloudflare.com'
+})
+$script:DiagnosticsWorker.add_RunWorkerCompleted({
+  param($sender,$e)
+  $c.DiagnosticsButton.IsEnabled = $true
+  if ($e.Error) { $c.DiagnosticsResult.Text = 'Diagnostic impossible : ' + $e.Error.Exception.Message; return }
+  $r = $e.Result
+  $dnsText = if($r.DnsStatus -eq 'Success'){"DNS OK · $($r.DnsMilliseconds) ms"}else{"DNS en échec · $($r.DnsError)"}
+  $httpText = if($r.HttpStatus -eq 'Success'){"HTTPS OK · $($r.HttpMilliseconds) ms · HTTP $($r.HttpStatusCode)"}else{"HTTPS en échec · $($r.HttpError)"}
+  $c.DiagnosticsResult.Text = $dnsText + [Environment]::NewLine + $httpText
+})
+$c.DiagnosticsButton.add_Click({
+  if(-not $script:DiagnosticsWorker.IsBusy) {
+    $c.DiagnosticsButton.IsEnabled = $false
+    $c.DiagnosticsResult.Text = 'Vérification DNS et HTTPS en cours...'
+    $script:DiagnosticsWorker.RunWorkerAsync()
+  }
+})
+$c.ReportButton.add_Click({
+  if($script:Samples.Count -eq 0) {
+    [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
+    return
+  }
+  $desktop = [Environment]::GetFolderPath('Desktop')
+  $path = Join-Path $desktop ('BoostInternet-rapport-{0}.html' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  try {
+    $scoreValue = $null
+    if($script:ScoreValue.Text -match '^(\d+)\s*/\s*100
+  if($script:Samples.Count -eq 0){
+    [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
+    return
+  }
+  $desktop=[Environment]::GetFolderPath('Desktop')
+  $path=Join-Path $desktop ('BoostInternet-{0}.csv' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  try{
+    $file=Export-BoostInternetSamples -Samples @($script:Samples) -Path $path
+    [System.Windows.MessageBox]::Show(('Historique exporté : '+$file.FullName),'Boost Internet') | Out-Null
+  }catch{
+    [System.Windows.MessageBox]::Show(('Impossible d''exporter : '+$_.Exception.Message),'Boost Internet') | Out-Null
+  }
+})
+
+$c.PingChart.add_SizeChanged({Draw-PingChart})
+$window.add_Closed({$script:Timer.Stop()})
+[void]$window.ShowDialog()
+) { $scoreValue = [int]$Matches[1] }
+    $file = Export-BoostInternetHtmlReport -Samples @($script:Samples) -Path $path -Score $scoreValue
+    [System.Windows.MessageBox]::Show(('Rapport créé : '+$file.FullName),'Boost Internet') | Out-Null
+  } catch {
+    [System.Windows.MessageBox]::Show(('Impossible de créer le rapport : '+$_.Exception.Message),'Boost Internet') | Out-Null
+  }
+})
+
 $c.ExportButton.add_Click({
   if($script:Samples.Count -eq 0){
     [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
