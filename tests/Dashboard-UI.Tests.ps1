@@ -2,10 +2,11 @@ BeforeAll {
   $script:DashboardPath = Join-Path $PSScriptRoot '..\Dashboard-Boost.ps1'
   $script:DashboardSource = Get-Content -LiteralPath $script:DashboardPath -Raw
   $match = [regex]::Match($script:DashboardSource, '(?s)\[xml\]\$xaml\s*=\s*@''\r?\n(.*?)\r?\n''@')
-  $match.Success | Should -BeTrue
+  if (-not $match.Success) { throw 'Dashboard XAML block was not found.' }
   [xml]$script:DashboardXaml = $match.Groups[1].Value
-  $script:Ns = New-Object System.Xml.XmlNamespaceManager($script:DashboardXaml.NameTable)
+  $script:Ns = [System.Xml.XmlNamespaceManager]::new($script:DashboardXaml.NameTable)
   $script:Ns.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
+  $script:Ns.AddNamespace('p','http://schemas.microsoft.com/winfx/2006/xaml/presentation')
 }
 
 Describe 'Dashboard XAML structure' {
@@ -19,11 +20,11 @@ Describe 'Dashboard XAML structure' {
     foreach ($name in @('OverviewPanel','NetworkPanel','ToolsPanel','RefreshNetworkButton','StartButton','StopButton','IntervalSelector','GamingButton','SpeedTestButton','DiagnosticsButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton')) {
       $script:DashboardXaml.SelectSingleNode("//*[@x:Name='$name']", $script:Ns) | Should -Not -BeNullOrEmpty
     }
-    $script:DashboardXaml.SelectSingleNode("//*[@x:Name='IntervalSelector']", $script:Ns).SelectNodes('./ComboBoxItem').Count | Should -Be 3
+    $script:DashboardXaml.SelectSingleNode("//*[@x:Name='IntervalSelector']", $script:Ns).SelectNodes('./p:ComboBoxItem', $script:Ns).Count | Should -Be 3
   }
 
   It 'keeps the original source panels hidden so they can be moved into their own pages' {
-    $sourceHost = $script:DashboardXaml.SelectSingleNode("//ScrollViewer[@Visibility='Collapsed']")
+    $sourceHost = $script:DashboardXaml.SelectSingleNode("//p:ScrollViewer[@Visibility='Collapsed']", $script:Ns)
     $sourceHost | Should -Not -BeNullOrEmpty
     $sourceHost.SelectSingleNode(".//*[@x:Name='OverviewPanel']", $script:Ns) | Should -Not -BeNullOrEmpty
     $sourceHost.SelectSingleNode(".//*[@x:Name='NetworkPanel']", $script:Ns) | Should -Not -BeNullOrEmpty
