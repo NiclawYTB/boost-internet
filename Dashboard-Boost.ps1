@@ -1,6 +1,16 @@
 ﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# Les pinceaux sont crees une seule fois puis reutilises (evite des centaines d'allocations par mesure).
+$script:BrushCache = @{}
+function Get-Brush([string]$Hex) {
+  if (-not $script:BrushCache.ContainsKey($Hex)) {
+    $b = [System.Windows.Media.BrushConverter]::new().ConvertFromString($Hex)
+    $b.Freeze()
+    $script:BrushCache[$Hex] = $b
+  }
+  $script:BrushCache[$Hex]
+}
 Import-Module (Join-Path $PSScriptRoot 'Dashboard-Tools.psm1') -Force
 
 function Get-DefaultGateway {
@@ -100,6 +110,17 @@ function Get-NetworkSummary {
      </Border>
      <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
+       <StackPanel Orientation="Horizontal"><TextBlock Text="Test de débit en direct" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="10 SECONDES" Foreground="#5AB4FF" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
+       <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><TextBlock x:Name="LiveSpeedValue" Text="—" FontSize="38" FontWeight="SemiBold"/><TextBlock Text="MB/s" Foreground="#8FA1B7" FontSize="13" VerticalAlignment="Bottom" Margin="8,0,0,8"/></StackPanel>
+       <TextBlock x:Name="LiveSpeedSub" Text="4 connexions en parallèle, comme les sites de speedtest. Le début du test est écarté du résultat." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,8"/>
+       <ProgressBar x:Name="LiveSpeedProgress" Minimum="0" Maximum="10" Height="5" Foreground="#5AB4FF" Background="#1B2C3D" BorderThickness="0"/>
+       <Border Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,10,0,0"><Canvas x:Name="SpeedChart" Height="120" ClipToBounds="True"/></Border>
+       <Button x:Name="LiveSpeedButton" Content="▶  Lancer le test de 10 s" Foreground="#07151A" Background="#5AB4FF" BorderBrush="#5AB4FF" Margin="0,11,0,0" FontWeight="Bold"/>
+       <TextBlock Text="Télécharge des données de test depuis Cloudflare pendant 10 s : de quelques centaines de Mo à plus de 1 Go selon ton débit." Foreground="#687C92" FontSize="9" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
+      <StackPanel>
        <TextBlock Text="Outils de diagnostic" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,13"/>
        <TextBlock Text="CIBLE À TESTER" Foreground="#8194AA" FontSize="9" FontWeight="Bold" Margin="0,0,0,5"/>
        <TextBox x:Name="TargetHost" Text="1.1.1.1"/>
@@ -138,7 +159,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -173,6 +194,17 @@ function Start-AsyncJob {
 $script:PollTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:PollTimer.Interval = [TimeSpan]::FromMilliseconds(150)
 $script:PollTimer.add_Tick({
+  # 1) ping asynchrone : on recupere le resultat des que les deux reponses sont la
+  $t = $script:PingTasks
+  if ($t -and (($null -eq $t.Net) -or $t.Net.IsCompleted) -and (($null -eq $t.Gw) -or $t.Gw.IsCompleted)) {
+    $script:PingTasks = $null
+    $n = Read-PingTask $t.Net
+    $g = Read-PingTask $t.Gw
+    Complete-PingSample ([pscustomobject]@{ Time = $t.Time; Target = $t.Target; GamingMode = [bool]$t.Gaming; InternetMs = $n.Ms; InternetStatus = $n.Status; GatewayMs = $g.Ms; GatewayStatus = $g.Status }) $null
+  }
+  # 2) test de debit en direct : mise a jour du compteur et du graphique
+  if ($script:SpeedState -and $script:SpeedState.Running) { Update-LiveSpeedUi }
+  # 3) taches de fond (test de debit court)
   foreach ($job in @($script:Jobs)) {
     if (-not $job.Handle.IsCompleted) { continue }
     [void]$script:Jobs.Remove($job)
@@ -187,125 +219,236 @@ $script:PollTimer.Start()
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
 
+function Get-AreaBrush([string]$Hex) {
+  $key = 'area:' + $Hex
+  if (-not $script:BrushCache.ContainsKey($key)) {
+    $col = [System.Windows.Media.ColorConverter]::ConvertFromString($Hex)
+    $g = New-Object System.Windows.Media.LinearGradientBrush
+    $g.StartPoint = [System.Windows.Point]::new(0,0)
+    $g.EndPoint = [System.Windows.Point]::new(0,1)
+    [void]$g.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb(95,$col.R,$col.G,$col.B), 0))
+    [void]$g.GradientStops.Add([System.Windows.Media.GradientStop]::new([System.Windows.Media.Color]::FromArgb(0,$col.R,$col.G,$col.B), 1))
+    $g.Freeze()
+    $script:BrushCache[$key] = $g
+  }
+  $script:BrushCache[$key]
+}
+
+function Add-ChartText($Canvas, [string]$Text, [double]$X, [double]$Y, $Brush, [double]$Size) {
+  $t = New-Object System.Windows.Controls.TextBlock
+  $t.Text = $Text; $t.Foreground = $Brush; $t.FontSize = $Size
+  [System.Windows.Controls.Canvas]::SetLeft($t, $X)
+  [System.Windows.Controls.Canvas]::SetTop($t, $Y)
+  [void]$Canvas.Children.Add($t)
+}
+
+# Trace une serie : grille, aire degradee, courbe, pertes (barres rouges), moyenne en pointilles, derniere valeur.
+# Les valeurs $null sont des mesures perdues (ping sans reponse).
+function Draw-Series {
+  param($Canvas, [object[]]$Values, [int]$Slots, [double]$MaxValue, [string]$Unit, [string]$Hex, [bool]$RightAligned, [string]$LeftText, [string]$RightText, [bool]$ShowAverage, [int]$Decimals)
+  $Canvas.Children.Clear()
+  $width = $Canvas.ActualWidth; $height = $Canvas.ActualHeight
+  if ($width -le 40 -or $height -le 40) { return }
+  $left = 38; $right = 12; $top = 12; $bottom = 22
+  $pw = $width - $left - $right; $ph = $height - $top - $bottom
+  if ($pw -le 10 -or $ph -le 10) { return }
+  $muted = Get-Brush '#60758D'
+  $grid = Get-Brush '#203247'
+  $stroke = Get-Brush $Hex
+
+  foreach ($f in 0,0.25,0.5,0.75,1) {
+    $y = $top + $ph * $f
+    $ln = New-Object System.Windows.Shapes.Line
+    $ln.X1 = $left; $ln.X2 = $width - $right; $ln.Y1 = $y; $ln.Y2 = $y
+    $ln.Stroke = $grid; $ln.StrokeThickness = 1
+    [void]$Canvas.Children.Add($ln)
+    Add-ChartText $Canvas ('{0:N0}' -f ($MaxValue * (1 - $f))) 0 ($y - 7) $muted 9
+  }
+  Add-ChartText $Canvas $LeftText $left ($height - 15) $muted 8
+  Add-ChartText $Canvas $RightText ($width - $right - (6.2 * $RightText.Length)) ($height - 15) $muted 8
+
+  $n = $Values.Count
+  if ($n -gt $Slots) { $Values = $Values[($n - $Slots)..($n - 1)]; $n = $Slots }
+  $first = if ($RightAligned) { $Slots - $n } else { 0 }
+  $step = $pw / [Math]::Max(1, ($Slots - 1))
+  $segs = New-Object System.Collections.ArrayList
+  $seg = $null; $sum = 0.0; $cnt = 0; $lastPt = $null; $lastVal = 0.0
+  for ($i = 0; $i -lt $n; $i++) {
+    $x = $left + $step * ($first + $i)
+    $v = $Values[$i]
+    if ($null -eq $v) {
+      $r = New-Object System.Windows.Shapes.Rectangle
+      $r.Width = 3; $r.Height = $ph; $r.Fill = (Get-Brush '#FF6B6B'); $r.Opacity = 0.35
+      [System.Windows.Controls.Canvas]::SetLeft($r, $x - 1.5); [System.Windows.Controls.Canvas]::SetTop($r, $top)
+      [void]$Canvas.Children.Add($r)
+      $seg = $null
+      continue
+    }
+    $val = [double]$v; $sum += $val; $cnt++
+    $y = $top + $ph - ([Math]::Min(1, $val / $MaxValue) * $ph)
+    if ($null -eq $seg) { $seg = New-Object System.Collections.ArrayList; [void]$segs.Add($seg) }
+    $pt = [System.Windows.Point]::new($x, $y)
+    [void]$seg.Add($pt)
+    $lastPt = $pt; $lastVal = $val
+  }
+
+  if ($ShowAverage -and $cnt -gt 1) {
+    $avg = $sum / $cnt
+    $ay = $top + $ph - ([Math]::Min(1, $avg / $MaxValue) * $ph)
+    $al = New-Object System.Windows.Shapes.Line
+    $al.X1 = $left; $al.X2 = $width - $right; $al.Y1 = $ay; $al.Y2 = $ay
+    $al.Stroke = (Get-Brush '#8FA1B7'); $al.StrokeThickness = 1; $al.Opacity = 0.7
+    $dash = New-Object System.Windows.Media.DoubleCollection; [void]$dash.Add(4); [void]$dash.Add(3)
+    $al.StrokeDashArray = $dash
+    [void]$Canvas.Children.Add($al)
+    Add-ChartText $Canvas ('moy. {0:N0} {1}' -f $avg, $Unit) ($left + 4) ($ay - 13) (Get-Brush '#8FA1B7') 9
+  }
+
+  foreach ($s in $segs) {
+    if ($s.Count -lt 2) { continue }
+    $line = New-Object System.Windows.Media.PointCollection
+    foreach ($p in $s) { [void]$line.Add($p) }
+    $areaPts = New-Object System.Windows.Media.PointCollection
+    foreach ($p in $s) { [void]$areaPts.Add($p) }
+    [void]$areaPts.Add(([System.Windows.Point]::new($s[$s.Count - 1].X, $top + $ph)))
+    [void]$areaPts.Add(([System.Windows.Point]::new($s[0].X, $top + $ph)))
+    $area = New-Object System.Windows.Shapes.Polygon
+    $area.Points = $areaPts; $area.Fill = (Get-AreaBrush $Hex)
+    [void]$Canvas.Children.Add($area)
+    $pl = New-Object System.Windows.Shapes.Polyline
+    $pl.Points = $line; $pl.Stroke = $stroke; $pl.StrokeThickness = 2.2; $pl.StrokeLineJoin = 'Round'
+    [void]$Canvas.Children.Add($pl)
+  }
+
+  if ($lastPt) {
+    $m = New-Object System.Windows.Shapes.Ellipse
+    $m.Width = 9; $m.Height = 9; $m.Fill = $stroke; $m.Stroke = (Get-Brush '#EAF6FF'); $m.StrokeThickness = 1.2
+    [System.Windows.Controls.Canvas]::SetLeft($m, $lastPt.X - 4.5); [System.Windows.Controls.Canvas]::SetTop($m, $lastPt.Y - 4.5)
+    [void]$Canvas.Children.Add($m)
+    $fmt = '{0:N' + $Decimals + '} {1}'
+    $label = $fmt -f $lastVal, $Unit
+    $lx = [Math]::Max($left, [Math]::Min($lastPt.X - 26, $width - $right - 7 * $label.Length))
+    $ly = if ($lastPt.Y -lt ($top + 24)) { $lastPt.Y + 9 } else { $lastPt.Y - 22 }
+    Add-ChartText $Canvas $label $lx $ly (Get-Brush '#EAF6FF') 11
+  }
+}
+
 function Draw-PingChart {
-  $canvas = $script:Controls.PingChart
-  $canvas.Children.Clear()
-  $width = [Math]::Max(10,$canvas.ActualWidth)
-  $height = [Math]::Max(10,$canvas.ActualHeight)
-  if ($width -le 10 -or $height -le 10) { return }
-
-  $left = 34; $right = 10; $top = 12; $bottom = 22
-  $plotWidth = [Math]::Max(10,$width-$left-$right)
-  $plotHeight = [Math]::Max(10,$height-$top-$bottom)
-  $muted = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#60758D')
-  $gridBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#203247')
-
-  $values = @($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
-  $maxValue = 20
-  if ($values.Count -gt 0) { $maxValue = [Math]::Max(20,[Math]::Ceiling((($values | Measure-Object -Maximum).Maximum*1.2)/10)*10) }
-
-  foreach ($fraction in @(0,0.25,0.5,0.75,1)) {
-    $y = $top + ($plotHeight*$fraction)
-    $line = New-Object System.Windows.Shapes.Line
-    $line.X1=$left; $line.X2=($width-$right); $line.Y1=$y; $line.Y2=$y
-    $line.Stroke=$gridBrush; $line.StrokeThickness=1
-    [void]$canvas.Children.Add($line)
-    $label = New-Object System.Windows.Controls.TextBlock
-    $label.Text=('{0:N0}' -f ($maxValue*(1-$fraction)))
-    $label.Foreground=$muted; $label.FontSize=9
-    [System.Windows.Controls.Canvas]::SetLeft($label,0)
-    [System.Windows.Controls.Canvas]::SetTop($label,($y-7))
-    [void]$canvas.Children.Add($label)
+  $vals = New-Object System.Collections.ArrayList
+  $max = 0.0
+  foreach ($s in $script:Samples) {
+    if ($null -ne $s.InternetMs) { $v = [double]$s.InternetMs; if ($v -gt $max) { $max = $v }; [void]$vals.Add($v) }
+    else { [void]$vals.Add($null) }
   }
-
-  $startLabel = New-Object System.Windows.Controls.TextBlock
-  $startLabel.Text='ANCIEN'; $startLabel.Foreground=$muted; $startLabel.FontSize=8
-  [System.Windows.Controls.Canvas]::SetLeft($startLabel,$left)
-  [System.Windows.Controls.Canvas]::SetTop($startLabel,($height-15))
-  [void]$canvas.Children.Add($startLabel)
-  $endLabel = New-Object System.Windows.Controls.TextBlock
-  $endLabel.Text='MAINTENANT'; $endLabel.Foreground=$muted; $endLabel.FontSize=8
-  [System.Windows.Controls.Canvas]::SetLeft($endLabel,($width-76))
-  [System.Windows.Controls.Canvas]::SetTop($endLabel,($height-15))
-  [void]$canvas.Children.Add($endLabel)
-
-  $script:Controls.ChartScale.Text = if($values.Count){'ÉCHELLE 0–{0:N0} ms' -f $maxValue}else{'EN ATTENTE'}
-  if ($values.Count -lt 2) { return }
-
-  $points = New-Object System.Windows.Media.PointCollection
-  for ($i=0;$i -lt $values.Count;$i++) {
-    $x=$left+($plotWidth*$i/[Math]::Max(1,($values.Count-1)))
-    $y=$top+$plotHeight-(($values[$i]/$maxValue)*$plotHeight)
-    [void]$points.Add(([System.Windows.Point]::new($x,$y)))
-  }
-  $polyline=New-Object System.Windows.Shapes.Polyline
-  $polyline.Points=$points
-  $polyline.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
-  $polyline.StrokeThickness=2.5
-  $polyline.StrokeLineJoin='Round'
-  [void]$canvas.Children.Add($polyline)
-
-  $last = $points[$points.Count-1]
-  $marker = New-Object System.Windows.Shapes.Ellipse
-  $marker.Width=8; $marker.Height=8
-  $marker.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#65E0B0')
-  $marker.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#D8FFF0')
-  $marker.StrokeThickness=1
-  [System.Windows.Controls.Canvas]::SetLeft($marker,($last.X-4))
-  [System.Windows.Controls.Canvas]::SetTop($marker,($last.Y-4))
-  [void]$canvas.Children.Add($marker)
+  $scale = [Math]::Max(20, [Math]::Ceiling(($max * 1.25) / 10) * 10)
+  $script:Controls.ChartScale.Text = if ($max -gt 0) { 'ÉCHELLE 0–{0:N0} ms' -f $scale } else { 'EN ATTENTE' }
+  Draw-Series -Canvas $script:Controls.PingChart -Values $vals.ToArray() -Slots 60 -MaxValue $scale -Unit 'ms' -Hex '#65E0B0' -RightAligned $true -LeftText 'ANCIEN' -RightText 'MAINTENANT' -ShowAverage $true -Decimals 0
 }
 
-$script:PingScript = {
-  param($target,$gw,$gaming)
-  $p=New-Object System.Net.NetworkInformation.Ping
-  try {
-    $im=$null; $is='Unavailable'
-    try {$timeout=if($gaming){700}else{900};$r=$p.Send($target,$timeout);$is=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$im=[double]$r.RoundtripTime}} catch {$is='Error'}
-    $gm=$null; $gs='Unavailable'
-    if($gw -and -not $gaming){try{$r=$p.Send($gw,900);$gs=[string]$r.Status;if($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success){$gm=[double]$r.RoundtripTime}}catch{$gs='Error'}}
-    [pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
-  } finally {$p.Dispose()}
+function Draw-SpeedChart {
+  $st = $script:SpeedState
+  $vals = if ($st) { $st.Series.ToArray() } else { @() }
+  $max = 0.0
+  foreach ($v in $vals) { if ([double]$v -gt $max) { $max = [double]$v } }
+  $scale = [Math]::Max(5, [Math]::Ceiling(($max * 1.25) / 5) * 5)
+  Draw-Series -Canvas $script:Controls.SpeedChart -Values $vals -Slots 51 -MaxValue $scale -Unit 'MB/s' -Hex '#5AB4FF' -RightAligned $false -LeftText '0 s' -RightText '10 s' -ShowAverage $false -Decimals 1
 }
+
+# Ping asynchrone (SendPingAsync) : aucune tache de fond ni runspace a creer a chaque mesure.
+$script:PingerNet = New-Object System.Net.NetworkInformation.Ping
+$script:PingerGw = New-Object System.Net.NetworkInformation.Ping
+$script:PingTasks = $null
 function Start-PingMeasure {
   if ($script:PingBusy) { return }
   $script:PingBusy = $true
-  Start-AsyncJob -Script $script:PingScript.ToString() -Arguments @($script:PingTarget, $gatewayAddress, $script:GamingMode) -OnDone { param($r, $err) Complete-PingSample $r $err }
+  $timeout = if ($script:GamingMode) { 700 } else { 900 }
+  $t = [pscustomobject]@{ Time = Get-Date; Target = $script:PingTarget; Gaming = $script:GamingMode; Net = $null; Gw = $null }
+  try { $t.Net = $script:PingerNet.SendPingAsync($script:PingTarget, $timeout) } catch { $t.Net = $null }
+  if ($gatewayAddress -and -not $script:GamingMode) { try { $t.Gw = $script:PingerGw.SendPingAsync($gatewayAddress, 900) } catch { $t.Gw = $null } }
+  $script:PingTasks = $t
 }
+function Read-PingTask($task) {
+  if ($null -eq $task) { return @{ Ms = $null; Status = 'Unavailable' } }
+  if ($task.IsFaulted -or $task.IsCanceled) { return @{ Ms = $null; Status = 'Error' } }
+  $r = $task.Result
+  $ms = $null
+  if ($r.Status -eq [System.Net.NetworkInformation.IPStatus]::Success) { $ms = [double]$r.RoundtripTime }
+  @{ Ms = $ms; Status = [string]$r.Status }
+}
+
+# Test de debit en direct (10 s) : l'interface lit l'etat partage, rempli par le module dans un runspace.
+$script:SpeedState = $null
+function Update-LiveSpeedUi {
+  $st = $script:SpeedState
+  $now = [double]$st.NowMBps
+  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $now)
+  $script:Controls.LiveSpeedSub.Text = ('{0:N0} Mbps  ·  {1:N1} s / {2} s' -f ($now * 8), [double]$st.Elapsed, $st.Duration)
+  $script:Controls.LiveSpeedProgress.Value = [Math]::Min([double]$st.Duration, [double]$st.Elapsed)
+  Draw-SpeedChart
+}
+function Complete-LiveSpeed {
+  param($err)
+  $st = $script:SpeedState
+  $st.Running = $false
+  $script:Controls.LiveSpeedButton.Content = '▶  Lancer le test de 10 s'
+  $script:Controls.LiveSpeedProgress.Value = 0
+  if ($err -or $st.Error -or -not $st.Result) {
+    $msg = if ($st.Error) { $st.Error } else { $err }
+    $script:Controls.LiveSpeedSub.Text = 'Échec du test : ' + $msg
+    return
+  }
+  $r = $st.Result
+  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $r.AverageMBs)
+  $script:Controls.LiveSpeedSub.Text = ('Débit soutenu · {0:N0} Mbps' -f $r.AverageMbits) + "`n" + ('Pic {0:N1} MB/s ({1:N0} Mbps) · {2:N0} Mo en {3:N1} s' -f $r.PeakMBs, $r.PeakMbits, $r.TotalMB, $r.Seconds)
+  Draw-SpeedChart
+}
+
 function Complete-PingSample {
   param($s, $err)
   $script:PingBusy = $false
-  if($err -or -not $s){$script:Controls.LastUpdate.Text="Erreur de mesure : $err";return}  [void]$script:Samples.Add($s)
-  while($script:Samples.Count -gt 60){$script:Samples.RemoveAt(0)}
-  if($s.InternetStatus -eq 'Success'){
-    $script:Sent++
-    $script:Controls.InternetPing.Text=('{0:N0}' -f $s.InternetMs)
-    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
-  }else{
-    $script:Sent++;$script:Lost++
-    $script:Controls.InternetPing.Text='—'
-    $script:Controls.InternetPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
+  if ($err -or -not $s) { $script:Controls.LastUpdate.Text = "Erreur de mesure : $err"; return }
+  [void]$script:Samples.Add($s)
+  while ($script:Samples.Count -gt 60) { $script:Samples.RemoveAt(0) }
+  $script:Sent++
+  if ($s.InternetStatus -eq 'Success') {
+    $script:Controls.InternetPing.Text = ('{0:N0}' -f $s.InternetMs)
+    $script:Controls.InternetPing.Foreground = Get-Brush '#62D6A5'
+  } else {
+    $script:Lost++
+    $script:Controls.InternetPing.Text = '—'
+    $script:Controls.InternetPing.Foreground = Get-Brush '#FFB36B'
   }
-  if($script:GamingMode){$script:Controls.GatewayPing.Text='Mode Gaming'}
-  elseif($s.GatewayStatus -eq 'Success'){ 
-    $script:Controls.GatewayPing.Text=('{0:N0}' -f $s.GatewayMs)
-    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
-  }else{
-    $script:Controls.GatewayPing.Text='—'
-    $script:Controls.GatewayPing.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFB36B')
+  if ($script:GamingMode) { $script:Controls.GatewayPing.Text = 'Mode Gaming' }
+  elseif ($s.GatewayStatus -eq 'Success') {
+    $script:Controls.GatewayPing.Text = ('{0:N0}' -f $s.GatewayMs)
+    $script:Controls.GatewayPing.Foreground = Get-Brush '#62D6A5'
+  } else {
+    $script:Controls.GatewayPing.Text = '—'
+    $script:Controls.GatewayPing.Foreground = Get-Brush '#FFB36B'
   }
-  $loss=if($script:Sent){[Math]::Round(($script:Lost/$script:Sent)*100,1)}else{0}
-  $script:Controls.LossValue.Text=('{0:N1}' -f $loss)
-  $script:Controls.LossSub.Text="$($script:Lost) échec(s) sur $($script:Sent) test(s)"
-  $valid=@($script:Samples | Where-Object {$null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
-  if($valid.Count){
-    $script:Controls.MinPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Minimum).Minimum))
-    $script:Controls.AvgPing.Text=('{0:N1} ms' -f (($valid|Measure-Object -Average).Average))
-    $script:Controls.MaxPing.Text=('{0:N0} ms' -f (($valid|Measure-Object -Maximum).Maximum))
-    $jitter=Get-BoostInternetJitter -Samples @($script:Samples)
-    $script:Controls.JitterValue.Text=if($null -ne $jitter){('{0:N1} ms' -f $jitter)}else{'—'}
-  }else{$script:Controls.MinPing.Text='N/D';$script:Controls.AvgPing.Text='N/D';$script:Controls.MaxPing.Text='N/D';$script:Controls.JitterValue.Text='N/D'}
-  $script:Controls.LastUpdate.Text=('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
+  $loss = if ($script:Sent) { [Math]::Round(($script:Lost / $script:Sent) * 100, 1) } else { 0 }
+  $script:Controls.LossValue.Text = ('{0:N1}' -f $loss)
+  $script:Controls.LossSub.Text = "$($script:Lost) échec(s) sur $($script:Sent) test(s)"
+  # Statistiques en une seule passe (pas de pipeline a chaque mesure)
+  $min = [double]::MaxValue; $max = 0.0; $sum = 0.0; $cnt = 0
+  foreach ($x in $script:Samples) {
+    if ($null -ne $x.InternetMs) {
+      $v = [double]$x.InternetMs
+      if ($v -lt $min) { $min = $v }
+      if ($v -gt $max) { $max = $v }
+      $sum += $v; $cnt++
+    }
+  }
+  if ($cnt) {
+    $script:Controls.MinPing.Text = ('{0:N0} ms' -f $min)
+    $script:Controls.AvgPing.Text = ('{0:N1} ms' -f ($sum / $cnt))
+    $script:Controls.MaxPing.Text = ('{0:N0} ms' -f $max)
+    $jitter = Get-BoostInternetJitter -Samples @($script:Samples)
+    $script:Controls.JitterValue.Text = if ($null -ne $jitter) { '{0:N1} ms' -f $jitter } else { '—' }
+  } else {
+    $script:Controls.MinPing.Text = 'N/D'; $script:Controls.AvgPing.Text = 'N/D'; $script:Controls.MaxPing.Text = 'N/D'; $script:Controls.JitterValue.Text = 'N/D'
+  }
+  $script:Controls.LastUpdate.Text = ('Dernière mesure : {0}' -f $s.Time.ToString('HH:mm:ss'))
   Draw-PingChart
 }
 $script:Timer.add_Tick({ Start-PingMeasure })
@@ -316,7 +459,7 @@ $c.StartButton.add_Click({
     $script:PingTarget=$candidate;$c.InternetSub.Text='Cible : '+$script:PingTarget
     $script:Samples.Clear();$script:Sent=0;$script:Lost=0
     $c.StatusText.Text='Surveillance active'
-    $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
+    $c.StatusDot.Fill=(Get-Brush '#62D6A5')
     $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
@@ -326,7 +469,7 @@ $c.StartButton.add_Click({
 $c.StopButton.add_Click({
   $script:Timer.Stop()
   $c.StatusText.Text='Prêt à démarrer'
-  $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
+  $c.StatusDot.Fill=(Get-Brush '#8291A5')
   $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
   $c.LastUpdate.Text='Surveillance en pause'
 })
@@ -347,7 +490,7 @@ function Complete-SpeedTest {
   param($r, $err)
   $script:SpeedBusy = $false
   $script:Controls.SpeedTestButton.IsEnabled=$true
-  if($err -or -not $r){$script:Controls.SpeedResult.Text='Ã‰chec du test : '+$err;return}
+  if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
   $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps ({1:N2} MB/s)`nUp {2:N1} Mbps ({3:N2} MB/s)" -f $r.DownloadMbps,($r.DownloadMbps/8),$r.UploadMbps,($r.UploadMbps/8))
 }
 $c.SpeedTestButton.add_Click({
@@ -398,6 +541,22 @@ $c.ReportButton.add_Click({
   else { [System.Windows.MessageBox]::Show('Aucun rapport trouvé sur le Bureau. Lance d''abord un boost ou un diagnostic.','Boost Internet') | Out-Null }
 })
 
+$c.LiveSpeedButton.add_Click({
+  if ($script:SpeedState -and $script:SpeedState.Running) { $script:SpeedState.Cancel = $true; return }
+  $state = [hashtable]::Synchronized(@{
+    Running = $true; Cancel = $false; Elapsed = 0.0; Bytes = 0L; NowMBps = 0.0; Duration = 10
+    Series = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
+    Result = $null; Error = $null
+  })
+  $script:SpeedState = $state
+  $c.LiveSpeedButton.Content = '■  Arrêter le test'
+  $c.LiveSpeedValue.Text = '0,0'
+  $c.LiveSpeedSub.Text = 'Connexion aux serveurs de test...'
+  $c.LiveSpeedProgress.Value = 0
+  Draw-SpeedChart
+  Start-AsyncJob -Script 'param($m,$s) Import-Module $m -Force; Invoke-BoostLiveSpeedTest -State $s -DurationSeconds 10' -Arguments @($script:ModulePath, $state) -OnDone { param($r, $err) Complete-LiveSpeed $err }
+})
+$c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
 $c.PingChart.add_SizeChanged({Draw-PingChart})
-$window.add_Closed({$script:Timer.Stop()})
+$window.add_Closed({ $script:Timer.Stop(); if ($script:SpeedState) { $script:SpeedState.Cancel = $true } })
 [void]$window.ShowDialog()
