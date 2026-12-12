@@ -32,15 +32,33 @@ function Get-RealAdapters {
 }
 function Get-Median($a) { $s = @($a | Sort-Object); if ($s.Count -eq 0) { return 0 }; $s[[int][math]::Floor(($s.Count - 1) / 2)] }
 function Get-Pct($before, $after) { if ($before -le 0) { return 0 }; [math]::Round((($before - $after) / $before) * 100) }
+function Get-PctIfAvailable($before, $after) {
+  if ($null -eq $before -or $null -eq $after -or $before -le 0) { return $null }
+  Get-Pct $before $after
+}
+function Format-Milliseconds($value) {
+  if ($null -eq $value) { return 'N/D' }
+  return "$value ms"
+}
 
 function Measure-Net {
   param([string]$Label)
   Write-Host "  Mesure $Label : DNS..." -NoNewline
   $dns = @()
+  $dnsFailures = 0
   foreach ($p in 1..3) {
     foreach ($d in $Domains) {
       Clear-DnsClientCache
-      $dns += (Measure-Command { try { Resolve-DnsName $d -Type A -DnsOnly -ErrorAction Stop | Out-Null } catch {} }).TotalMilliseconds
+      $timer = [Diagnostics.Stopwatch]::StartNew()
+      try {
+        $answer = @(Resolve-DnsName $d -Type A -DnsOnly -ErrorAction Stop)
+        if ($answer.Count -eq 0) { throw "Aucune reponse DNS pour $d" }
+        $timer.Stop()
+        $dns += $timer.Elapsed.TotalMilliseconds
+      } catch {
+        $timer.Stop()
+        $dnsFailures++
+      }
     }
   }
   Write-Host " ping..." -NoNewline
@@ -54,22 +72,33 @@ function Measure-Net {
   if ($rt.Count -gt 1) { $d2 = @(); for ($i = 1; $i -lt $rt.Count; $i++) { $d2 += [math]::Abs($rt[$i] - $rt[$i-1]) }; $jit = ($d2 | Measure-Object -Average).Average }
   Write-Host " pages..." -NoNewline
   $pg = @()
+  $pageFailures = 0
   foreach ($pass in 1..2) {
-    $sum = 0
     foreach ($u in $Pages) {
       Clear-DnsClientCache
-      $sum += (Measure-Command { try { Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {} }).TotalMilliseconds
+      $timer = [Diagnostics.Stopwatch]::StartNew()
+      try {
+        Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop | Out-Null
+        $timer.Stop()
+        $pg += $timer.Elapsed.TotalMilliseconds
+      } catch {
+        $timer.Stop()
+        $pageFailures++
+      }
     }
-    $pg += $sum
   }
   Write-Host " ok"
   [pscustomobject]@{
-    DnsAvg    = [math]::Round(($dns | Measure-Object -Average).Average, 1)
-    DnsMedian = [math]::Round((Get-Median $dns), 1)
-    PingAvg   = if ($rt.Count) { [math]::Round(($rt | Measure-Object -Average).Average, 1) } else { 0 }
-    Jitter    = [math]::Round($jit, 1)
-    Loss      = $lost * 5
-    Pages     = [math]::Round(($pg | Measure-Object -Average).Average, 0)
+    DnsAvg       = if ($dns.Count) { [math]::Round(($dns | Measure-Object -Average).Average, 1) } else { $null }
+    DnsMedian    = if ($dns.Count) { [math]::Round((Get-Median $dns), 1) } else { $null }
+    DnsSuccess   = $dns.Count
+    DnsFailures  = $dnsFailures
+    PingAvg      = if ($rt.Count) { [math]::Round(($rt | Measure-Object -Average).Average, 1) } else { $null }
+    Jitter       = if ($rt.Count -gt 1) { [math]::Round($jit, 1) } else { $null }
+    Loss         = $lost * 5
+    Pages        = if ($pg.Count) { [math]::Round(($pg | Measure-Object -Average).Average, 0) } else { $null }
+    PageSuccess  = $pg.Count
+    PageFailures = $pageFailures
   }
 }
 
@@ -138,11 +167,13 @@ function Invoke-Restore {
 
 function Write-Report($b, $a) {
   $rows = @(
-    @('Resolution DNS (moyenne)', "$($b.DnsAvg) ms", "$($a.DnsAvg) ms", (Get-Pct $b.DnsAvg $a.DnsAvg)),
-    @('Resolution DNS (mediane)', "$($b.DnsMedian) ms", "$($a.DnsMedian) ms", (Get-Pct $b.DnsMedian $a.DnsMedian)),
-    @('Chargement de 6 sites populaires', "$([math]::Round($b.Pages/1000,2)) s", "$([math]::Round($a.Pages/1000,2)) s", (Get-Pct $b.Pages $a.Pages)),
-    @('Latence (ping)', "$($b.PingAvg) ms", "$($a.PingAvg) ms", (Get-Pct $b.PingAvg $a.PingAvg)),
-    @('Gigue (stabilite)', "$($b.Jitter) ms", "$($a.Jitter) ms", (Get-Pct $b.Jitter $a.Jitter)),
+    @('Resolution DNS moyenne', (Format-Milliseconds $b.DnsAvg), (Format-Milliseconds $a.DnsAvg), (Get-PctIfAvailable $b.DnsAvg $a.DnsAvg)),
+    @('Resolution DNS mediane', (Format-Milliseconds $b.DnsMedian), (Format-Milliseconds $a.DnsMedian), (Get-PctIfAvailable $b.DnsMedian $a.DnsMedian)),
+    @('Requetes DNS reussies / echouees', "$($b.DnsSuccess) / $($b.DnsFailures)", "$($a.DnsSuccess) / $($a.DnsFailures)", $null),
+    @('Temps moyen de reponse HTTP (6 sites)', (Format-Milliseconds $b.Pages), (Format-Milliseconds $a.Pages), (Get-PctIfAvailable $b.Pages $a.Pages)),
+    @('Reponses HTTP reussies / echouees', "$($b.PageSuccess) / $($b.PageFailures)", "$($a.PageSuccess) / $($a.PageFailures)", $null),
+    @('Latence (ping)', (Format-Milliseconds $b.PingAvg), (Format-Milliseconds $a.PingAvg), (Get-PctIfAvailable $b.PingAvg $a.PingAvg)),
+    @('Gigue (stabilite)', (Format-Milliseconds $b.Jitter), (Format-Milliseconds $a.Jitter), (Get-PctIfAvailable $b.Jitter $a.Jitter)),
     @('Paquets perdus', "$($b.Loss) %", "$($a.Loss) %", $null)
   )
   $tr = ''
@@ -162,7 +193,7 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #27323f}th{color
 .g{color:#3ddc97;font-weight:700}.w{color:#ffb454;font-weight:700}.n{color:#93a1b0}.box{background:#1d2530;border-left:3px solid #ffb454;padding:12px 16px;border-radius:8px;font-size:.92rem}</style></head><body>
 <h1>Rapport Boost Connexion</h1><p class="s">$date &middot; mesures avant / apres sur cet ordinateur</p>
 <table><tr><th>Indicateur</th><th>Avant</th><th>Apres</th><th>Evolution</th></tr>$tr</table>
-<p class="box"><b>A savoir :</b> ce boost reduit les temps d'attente (DNS, economie d'energie de la carte, partage Windows Update). Il n'augmente pas le debit de ton abonnement. Les resultats varient selon l'heure et la box ; plus ta connexion etait lente a repondre, plus le gain est visible. Un pourcentage negatif en vert = amelioration ; en orange = legere hausse, dans la marge de variation normale.</p>
+<p class="box"><b>A savoir :</b> ce boost reduit les temps d'attente (DNS, economie d'energie de la carte, partage Windows Update). Il n'augmente pas le debit de ton abonnement. Les temps DNS et HTTP ne prennent en compte que les requetes reussies ; les echecs sont affiches separement et ne sont jamais comptes comme des reponses instantanees. Le temps HTTP mesure la reponse de la requete, pas le chargement complet d'une page dans un navigateur. Les resultats varient selon l'heure et la box. Un pourcentage negatif en vert = amelioration ; en orange = hausse.</p>
 </body></html>
 "@
   $path = Join-Path $Desk ("Rapport-Boost-Connexion-{0}.html" -f (Get-Date -Format 'yyyyMMdd-HHmm'))
