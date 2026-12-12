@@ -1,6 +1,7 @@
 # Boost Internet
 
 [![PowerShell validation](https://github.com/NiclawYTB/boost-internet/actions/workflows/powershell.yml/badge.svg)](https://github.com/NiclawYTB/boost-internet/actions/workflows/powershell.yml)
+[![Windows executable releases](https://github.com/NiclawYTB/boost-internet/actions/workflows/release-exe.yml/badge.svg)](https://github.com/NiclawYTB/boost-internet/actions/workflows/release-exe.yml)
 
 Un script Windows qui **mesure ta connexion avant/après**, applique quelques réglages sûrs et génère un **rapport chiffré**. Un double-clic, environ 2 minutes, annulable en un clic.
 
@@ -10,7 +11,7 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 
 Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Un menu propose : booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et tableau de bord. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
 
-L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows.
+L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows. À chaque tag Git `v*`, GitHub Actions compile l'exe sur Windows et publie le binaire ainsi que son empreinte SHA-256 dans une Release. Le binaire compilé n'est pas conservé dans le dépôt.
 
 ## Utilisation
 
@@ -81,6 +82,7 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |
 | `tests/` | Tests Pester du script |
 | `.github/workflows/powershell.yml` | CI : vérification de syntaxe et tests sur Windows |
+| `.github/workflows/release-exe.yml` | Compilation Windows et publication de l'exe à chaque tag `v*` |
 | `DASHBOARD-Boost.bat` | Ouvre le tableau de bord Windows |
 | `Dashboard-Boost.ps1` | Interface WPF et surveillance en direct |
 | `Dashboard-Tools.psm1` | Mesure de débit, jitter et export CSV |
@@ -96,8 +98,14 @@ Les tests utilisent [Pester](https://pester.dev) 5 :
 Invoke-Pester -Path .\tests -CI
 ```
 
-La CI GitHub vérifie la syntaxe de tous les `.ps1` et lance ces tests sur Windows à chaque pull request. `Boost-Connexion.ps1` doit rester un seul fichier autonome.
+La CI GitHub vérifie la syntaxe de tous les `.ps1` et lance ces tests sur Windows à chaque pull request. Pour publier une nouvelle version, crée et pousse un tag versionné (par exemple `v1.2.0`) : le workflow compile `BoostInternet.exe`, vérifie son en-tête Windows et publie l'exécutable avec son checksum SHA-256 dans une Release GitHub.
 
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+`Boost-Connexion.ps1` doit rester un seul fichier autonome.
 
 ## Compatibilité
 
