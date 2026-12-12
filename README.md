@@ -37,6 +37,12 @@ Les requêtes DNS et HTTP qui échouent sont comptées séparément et exclues d
 
 Exemple mesuré sur un PC relié par câble Ethernet : DNS de la box à ~79 ms contre ~13–24 ms avec Cloudflare/Quad9, soit environ −70 à −84 % sur la résolution DNS. La latence et le débit ne changent pas. Tes résultats dépendront de ta box et de l'heure.
 
+## Diagnostic réseau (lecture seule)
+
+Double-clique sur `DIAGNOSTIC-Reseau.bat` pour générer un rapport sur le Bureau. Il indique les cartes actives, leur vitesse de lien, les adresses IPv4, la passerelle, les DNS, le MTU et les compteurs d'erreurs/rejets disponibles. Cette commande ne demande pas les droits administrateur et ne modifie aucun réglage.
+
+Le rapport aide à repérer un problème local de carte ou de configuration. Il ne mesure pas à lui seul le débit réel de ta connexion.
+
 ## Mode test (ne modifie rien)
 
 ```powershell
@@ -51,6 +57,8 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `ANNULER-Boost.bat` | Restaure les réglages d'origine |
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
 | `LISEZMOI.txt` | Mode d'emploi court |
+| `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
+| `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 
 ## Compatibilité
 
