@@ -121,6 +121,16 @@ function Get-NetworkSummary {
        <TextBlock Text="TEST DE DÉBIT" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
        <Button x:Name="SpeedTestButton" Content="Mesurer le débit (7 Mo)" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" Margin="0,7,0,0" FontWeight="Bold"/>
        <TextBlock x:Name="SpeedResult" Text="Test non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+       <Border Background="#0D1723" BorderBrush="#26384B" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+        <StackPanel>
+         <StackPanel Orientation="Horizontal"><TextBlock Text="DÉBIT EN DIRECT" FontSize="10" FontWeight="Bold"/><TextBlock Text="10 SECONDES" Foreground="#5AB4FF" FontSize="9" FontWeight="Bold" Margin="9,1,0,0"/></StackPanel>
+         <StackPanel Orientation="Horizontal" Margin="0,8,0,0"><TextBlock x:Name="LiveSpeedValue" Text="—" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="MB/s" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel>
+         <TextBlock x:Name="LiveSpeedSub" Text="Débit instantané · maximum 250 Mo transférés." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
+         <ProgressBar x:Name="LiveSpeedProgress" Minimum="0" Maximum="10" Height="5" Foreground="#5AB4FF" Background="#1B2C3D" BorderThickness="0"/>
+         <Border Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,9,0,0"><Canvas x:Name="SpeedChart" Height="95" ClipToBounds="True"/></Border>
+         <Button x:Name="LiveSpeedButton" Content="▶  Lancer le test en direct" Foreground="#07151A" Background="#5AB4FF" BorderBrush="#5AB4FF" Margin="0,10,0,0" FontWeight="Bold"/>
+        </StackPanel>
+       </Border>
        <Button x:Name="DiagnosticsButton" Content="Vérifier DNS et HTTPS" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
        <TextBlock x:Name="DiagnosticsResult" Text="Diagnostic DNS / HTTPS non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
        <Button x:Name="HtmlReportButton" Content="Générer un rapport HTML" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
@@ -150,7 +160,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','HtmlReportButton','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton','HtmlReportButton','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -304,6 +314,10 @@ $script:PingTarget = '1.1.1.1'
 $c.InternetSub.Text = 'Cible : ' + $script:PingTarget
 $script:SpeedWorker = New-Object System.ComponentModel.BackgroundWorker
 $script:DiagnosticsWorker = New-Object System.ComponentModel.BackgroundWorker
+$script:LiveSpeedWorker = New-Object System.ComponentModel.BackgroundWorker
+$script:LiveSpeedState = $null
+$script:LiveSpeedUiTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:LiveSpeedUiTimer.Interval = [TimeSpan]::FromMilliseconds(200)
 $script:Worker = New-Object System.ComponentModel.BackgroundWorker
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
 $script:Timer.Interval = [TimeSpan]::FromSeconds(2)
@@ -313,6 +327,99 @@ $c.IntervalSelector.add_SelectionChanged({
     $script:SamplingIntervalSeconds = [int]$c.IntervalSelector.SelectedItem.Tag
     $script:Timer.Interval = [TimeSpan]::FromSeconds($script:SamplingIntervalSeconds)
   }
+})
+
+function Draw-SpeedChart {
+  $canvas = $script:Controls.SpeedChart
+  if(-not $canvas) { return }
+  $canvas.Children.Clear()
+  $width = $canvas.ActualWidth
+  $height = $canvas.ActualHeight
+  if($width -lt 40 -or $height -lt 30) { return }
+  $values = if($script:LiveSpeedState){@($script:LiveSpeedState.Series)}else{@()}
+  $maxValue = 5.0
+  if($values.Count -gt 0) {
+    $maximum = [double](($values | Measure-Object -Maximum).Maximum)
+    $maxValue = [Math]::Max(5,[Math]::Ceiling($maximum*1.2))
+  }
+  $muted = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#60758D')
+  $grid = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#203247')
+  foreach($fraction in @(0,0.5,1)) {
+    $y = 7 + (($height-18)*$fraction)
+    $line = New-Object System.Windows.Shapes.Line
+    $line.X1=5;$line.X2=$width-5;$line.Y1=$y;$line.Y2=$y
+    $line.Stroke=$grid;$line.StrokeThickness=1
+    [void]$canvas.Children.Add($line)
+  }
+  if($values.Count -lt 2) { return }
+  $points = New-Object System.Windows.Media.PointCollection
+  for($i=0;$i -lt $values.Count;$i++) {
+    $x = 5 + (($width-10)*$i/[Math]::Max(1,($values.Count-1)))
+    $y = ($height-7) - ([Math]::Min(1,([double]$values[$i]/$maxValue))*($height-14))
+    [void]$points.Add([System.Windows.Point]::new($x,$y))
+  }
+  $line = New-Object System.Windows.Shapes.Polyline
+  $line.Points=$points
+  $line.Stroke=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#5AB4FF')
+  $line.StrokeThickness=2.2
+  $line.StrokeLineJoin='Round'
+  [void]$canvas.Children.Add($line)
+}
+function Update-LiveSpeedUi {
+  $state = $script:LiveSpeedState
+  if(-not $state) { return }
+  $c.LiveSpeedValue.Text = ('{0:N1}' -f [double]$state.NowMBps)
+  $c.LiveSpeedSub.Text = ('{0:N0} Mbps · {1:N1} s / 10 s · {2:N1} Mo' -f ([double]$state.NowMBps*8),[double]$state.Elapsed,([double]$state.Bytes/1e6))
+  $c.LiveSpeedProgress.Value = [Math]::Min(10,[double]$state.Elapsed)
+  Draw-SpeedChart
+}
+$script:LiveSpeedUiTimer.add_Tick({ Update-LiveSpeedUi })
+$script:LiveSpeedWorker.add_DoWork({
+  param($sender,$e)
+  Import-Module $e.Argument.ModulePath -Force
+  Invoke-BoostLiveSpeedTest -State $e.Argument.State -DurationSeconds 10 -MaxBytes 250MB
+  $e.Result = $e.Argument.State
+})
+$script:LiveSpeedWorker.add_RunWorkerCompleted({
+  param($sender,$e)
+  $script:LiveSpeedUiTimer.Stop()
+  $c.LiveSpeedButton.IsEnabled = $true
+  $c.LiveSpeedButton.Content = '▶  Lancer le test en direct'
+  $c.LiveSpeedProgress.Value = 0
+  if($e.Error -or ($script:LiveSpeedState -and $script:LiveSpeedState.Error)) {
+    $message = if($e.Error){$e.Error.Exception.Message}else{$script:LiveSpeedState.Error}
+    $c.LiveSpeedSub.Text = 'Échec du test : ' + $message
+    return
+  }
+  $result = $script:LiveSpeedState.Result
+  if(-not $result) {
+    $c.LiveSpeedSub.Text = 'Test terminé sans données exploitables.'
+    return
+  }
+  $c.LiveSpeedValue.Text = ('{0:N1}' -f $result.AverageMBs)
+  $c.LiveSpeedSub.Text = ('Débit moyen {0:N1} MB/s ({1:N0} Mbps) · pic {2:N1} MB/s · {3:N1} Mo transférés.' -f $result.AverageMBs,$result.AverageMbits,$result.PeakMBs,$result.TotalMB)
+  Draw-SpeedChart
+})
+$c.LiveSpeedButton.add_Click({
+  if($script:LiveSpeedWorker.IsBusy) {
+    $script:LiveSpeedState.Cancel = $true
+    $c.LiveSpeedButton.IsEnabled = $false
+    $c.LiveSpeedSub.Text = 'Arrêt du test en cours...'
+    return
+  }
+  $state = [hashtable]::Synchronized(@{
+    Running=$true;Cancel=$false;Elapsed=0.0;Bytes=0L;NowMBps=0.0;Duration=10
+    Series=[System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
+    Result=$null;Error=$null
+  })
+  $script:LiveSpeedState = $state
+  $c.LiveSpeedValue.Text = '0,0'
+  $c.LiveSpeedSub.Text = 'Connexion aux serveurs de test... plafond 250 Mo.'
+  $c.LiveSpeedProgress.Value = 0
+  $c.LiveSpeedButton.Content = '■  Arrêter le test'
+  Draw-SpeedChart
+  $script:LiveSpeedUiTimer.Start()
+  $script:LiveSpeedWorker.RunWorkerAsync([pscustomobject]@{ModulePath=(Join-Path $PSScriptRoot 'Dashboard-Tools.psm1');State=$state})
 })
 
 function Draw-PingChart {
@@ -667,5 +774,6 @@ $c.ExportButton.add_Click({
 })
 
 $c.PingChart.add_SizeChanged({Draw-PingChart})
-$window.add_Closed({$script:Timer.Stop()})
+$c.SpeedChart.add_SizeChanged({Draw-SpeedChart})
+$window.add_Closed({$script:Timer.Stop();$script:LiveSpeedUiTimer.Stop();if($script:LiveSpeedState){$script:LiveSpeedState.Cancel=$true}})
 [void]$window.ShowDialog()
