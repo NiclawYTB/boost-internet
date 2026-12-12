@@ -37,4 +37,6 @@ Export-BoostBenchmarkHistory -Path "$env:USERPROFILE\Desktop\boost-history.csv"
 - Le résultat Cloudflare mesure le chemin entre le PC et ce serveur, pas une vitesse universelle garantie par le FAI.
 - Un benchmark transfère par défaut jusqu'à environ 39 Mo (3 téléchargements de 10 Mo et 3 envois de 3 Mo, hors en-têtes). Il consomme des données et nécessite Internet.
 - Le module ne modifie aucun paramètre réseau et ne lance pas de test en arrière-plan.
-- Il est autonome pour permettre sa validation avant intégration graphique. Le test réel sous Windows reste nécessaire.
+- Le bouton de test de débit du dashboard utilise ce moteur et affiche les médianes ainsi que les plages min/max. Le module est également embarqué dans le build EXE.
+- L'historique est enregistré localement ; la consultation programmatique et l'export CSV sont disponibles via les commandes ci-dessus. Une vue graphique dédiée de l'historique pourra être ajoutée dans une évolution suivante.
+- Le test réel sous Windows reste nécessaire avant publication.
