@@ -123,7 +123,17 @@ function Get-NetworkSummary {
        <TextBlock x:Name="SpeedResult" Text="Test non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
        <Button x:Name="DiagnosticsButton" Content="Vérifier DNS et HTTPS" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
        <TextBlock x:Name="DiagnosticsResult" Text="Diagnostic DNS / HTTPS non lancé" Foreground="#A8B9CC" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
-       <Button x:Name="ReportButton" Content="Générer un rapport HTML" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
+       <Button x:Name="HtmlReportButton" Content="Générer un rapport HTML" Foreground="#DCE6F1" Background="#26384B" Margin="0,10,0,0"/>
+       <Separator Background="#2A3B4E" Margin="0,14,0,12"/>
+       <TextBlock Text="OPTIMISATION" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
+       <Button x:Name="BoostButton" Content="⚡  Booster ma connexion" Foreground="#07151A" Background="#65E0B0" BorderBrush="#65E0B0" FontWeight="Bold" Margin="0,8,0,0"/>
+       <TextBlock Text="Demande les droits administrateur · réglages réversibles" Foreground="#8194AA" FontSize="9" TextWrapping="Wrap" Margin="2,4,0,0"/>
+       <Button x:Name="RevertButton" Content="Annuler les réglages" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
+       <Separator Background="#2A3B4E" Margin="0,14,0,12"/>
+       <TextBlock Text="OUTILS COMPLÉMENTAIRES" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
+       <Button x:Name="DiagButton" Content="Diagnostic réseau complet" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
+       <Button x:Name="FollowButton" Content="Suivi de stabilité (1 min)" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+       <Button x:Name="ReportButton" Content="Ouvrir le dernier rapport" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
        <Button x:Name="CopySummaryButton" Content="Copier le résumé réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
        <Button x:Name="ClearHistoryButton" Content="Effacer les mesures de la session" Foreground="#DCE6F1" Background="#26384B" Margin="0,8,0,0"/>
        <Button x:Name="ExportButton" Content="Exporter l'historique CSV" Foreground="#DCE6F1" Background="#26384B" Margin="0,12,0,0"/>
@@ -140,7 +150,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
+foreach ($name in @('NavHome','NavOverview','NavNetwork','NavTools','PageHost','OverviewPanel','NetworkPanel','ToolsPanel','StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','RefreshNetworkButton','NetworkRefreshStatus','StartButton','StopButton','TargetHost','IntervalSelector','GamingButton','SpeedTestButton','SpeedResult','DiagnosticsButton','DiagnosticsResult','HtmlReportButton','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','CopySummaryButton','ClearHistoryButton','ExportButton','LastUpdate')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -525,7 +535,49 @@ $c.DiagnosticsButton.add_Click({
     $script:DiagnosticsWorker.RunWorkerAsync()
   }
 })
+# Lance les outils existants dans une console visible afin de conserver leurs rapports et leur sortie.
+function Start-ToolWindow {
+  param([string]$Script, [string]$Extra = '', [switch]$Admin)
+  $path = Join-Path $PSScriptRoot $Script
+  if (-not (Test-Path -LiteralPath $path)) {
+    [System.Windows.MessageBox]::Show("Fichier introuvable : $Script",'Boost Internet') | Out-Null
+    return
+  }
+  $arg = '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $path + '" ' + $Extra + ' & echo. & pause'
+  try {
+    if ($Admin) { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot -Verb RunAs }
+    else { Start-Process -FilePath 'cmd.exe' -ArgumentList $arg -WorkingDirectory $PSScriptRoot }
+  } catch {
+    [System.Windows.MessageBox]::Show('Lancement annulé ou impossible.','Boost Internet') | Out-Null
+  }
+}
+$c.BoostButton.add_Click({
+  $msg = 'Le boost lance une mesure avant/après puis applique les réglages proposés par Boost-Connexion.ps1. Les changements sont réversibles avec « Annuler les réglages ». Une confirmation Windows administrateur sera demandée. Continuer ?'
+  if ([System.Windows.MessageBox]::Show($msg,'Booster ma connexion','YesNo','Question') -eq 'Yes') {
+    Start-ToolWindow -Script 'Boost-Connexion.ps1' -Admin
+  }
+})
+$c.RevertButton.add_Click({
+  $msg = 'Restaurer les réglages réseau sauvegardés par Boost Internet ?'
+  if ([System.Windows.MessageBox]::Show($msg,'Annuler les réglages','YesNo','Question') -eq 'Yes') {
+    Start-ToolWindow -Script 'Boost-Connexion.ps1' -Extra '-Revert' -Admin
+  }
+})
+$c.DiagButton.add_Click({ Start-ToolWindow -Script 'Diagnostic-Reseau.ps1' })
+$c.FollowButton.add_Click({ Start-ToolWindow -Script 'Suivi-Connexion.ps1' })
 $c.ReportButton.add_Click({
+  $desktop = [Environment]::GetFolderPath('Desktop')
+  $latest = @(Get-ChildItem -LiteralPath $desktop -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like 'Rapport-Boost-Connexion-*.html' -or $_.Name -like 'Diagnostic-Reseau-*.txt' }) |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($latest) {
+    Start-Process -FilePath $latest.FullName
+  } else {
+    [System.Windows.MessageBox]::Show('Aucun rapport trouvé sur le Bureau. Lance d''abord un boost ou un diagnostic.','Boost Internet') | Out-Null
+  }
+})
+
+$c.HtmlReportButton.add_Click({
   if($script:Samples.Count -eq 0) {
     [System.Windows.MessageBox]::Show('Lance d''abord la surveillance pour collecter des mesures.','Boost Internet') | Out-Null
     return
