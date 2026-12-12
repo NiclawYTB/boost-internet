@@ -78,6 +78,45 @@ function Get-BoostInternetJitter {
     [Math]::Round((($differences | Measure-Object -Average).Average), 2)
 }
 
+function Get-BoostNetworkQualityScore {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples,
+        [ValidateRange(1,60)][int]$MinimumSuccessfulSamples = 5
+    )
+    $successful = @($Samples | Where-Object { $null -ne $_.InternetMs })
+    if ($successful.Count -lt $MinimumSuccessfulSamples) {
+        return [pscustomobject]@{
+            Score = $null
+            Label = 'Collecte en cours'
+            AverageMs = $null
+            JitterMs = $null
+            LossPercent = $null
+            SampleCount = $Samples.Count
+            SuccessfulCount = $successful.Count
+        }
+    }
+
+    $average = ($successful | ForEach-Object { [double]$_.InternetMs } | Measure-Object -Average).Average
+    $jitter = Get-BoostInternetJitter -Samples $successful
+    $lossPercent = (($Samples.Count - $successful.Count) / [double]$Samples.Count) * 100
+    $latencyScore = if ($average -le 20) { 100 } elseif ($average -le 50) { 85 } elseif ($average -le 100) { 65 } elseif ($average -le 180) { 45 } else { 25 }
+    $jitterScore = if ($null -eq $jitter) { 50 } elseif ($jitter -le 5) { 100 } elseif ($jitter -le 15) { 80 } elseif ($jitter -le 30) { 60 } else { 35 }
+    $lossScore = if ($lossPercent -eq 0) { 100 } elseif ($lossPercent -le 2) { 85 } elseif ($lossPercent -le 5) { 60 } elseif ($lossPercent -le 10) { 35 } else { 10 }
+    $score = [int][Math]::Round(($latencyScore * 0.5) + ($jitterScore * 0.3) + ($lossScore * 0.2))
+    $label = if ($score -ge 90) { 'Excellente stabilité' } elseif ($score -ge 75) { 'Bonne stabilité' } elseif ($score -ge 55) { 'Stabilité moyenne' } elseif ($score -ge 35) { 'Stabilité fragile' } else { 'Connexion instable' }
+
+    [pscustomobject]@{
+        Score = $score
+        Label = $label
+        AverageMs = [Math]::Round($average, 2)
+        JitterMs = $jitter
+        LossPercent = [Math]::Round($lossPercent, 2)
+        SampleCount = $Samples.Count
+        SuccessfulCount = $successful.Count
+    }
+}
+
 function Export-BoostInternetSamples {
     [CmdletBinding()]
     param(
@@ -221,4 +260,4 @@ function Invoke-BoostLiveSpeedTest {
     }
 }
 
-Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Export-BoostInternetSamples, Get-BoostSpeedSummary, Invoke-BoostLiveSpeedTest
+Export-ModuleMember -Function Test-BoostInternetSpeed, Get-BoostInternetJitter, Get-BoostNetworkQualityScore, Export-BoostInternetSamples, Get-BoostSpeedSummary, Invoke-BoostLiveSpeedTest
