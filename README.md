@@ -58,7 +58,7 @@ Double-clique sur `SUIVRE-Connexion.bat` : pendant 1 minute, le script mesure la
 
 ## Tableau de bord (lecture seule)
 
-Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le mode Gaming augmente la fréquence des mesures. Le tableau de bord calcule aussi un score réseau sur 100 à partir de la latence, du jitter, des pertes et, après le test volontaire, des débits descendant et montant. Il affiche la couverture des mesures et des recommandations ciblées. Le test de débit via Cloudflare et l'export CSV restent disponibles uniquement au clic. Détails dans [SCORE-QUALITE-RESEAU.md](docs/SCORE-QUALITE-RESEAU.md).
+Double-clique sur `DASHBOARD-Boost.bat` pour ouvrir l'interface Windows. Elle affiche le ping vers Internet et la passerelle, les pertes de paquets, le jitter, un graphique des 60 dernières mesures et les informations de la carte réseau. Le bouton « Diagnostic intelligent Wi-Fi / Ethernet / DNS » analyse les interfaces actives, le signal Wi-Fi disponible, la passerelle et les temps de résolution DNS, puis génère un rapport avec des pistes de diagnostic. Il est en lecture seule. Le mode Gaming augmente la fréquence des mesures. Le tableau de bord calcule aussi un score réseau sur 100 à partir de la latence, du jitter, des pertes et, après le test volontaire, des débits descendant et montant. Il affiche la couverture des mesures et des recommandations ciblées. Le test de débit via Cloudflare et l'export CSV restent disponibles uniquement au clic. Détails dans [SCORE-QUALITE-RESEAU.md](docs/SCORE-QUALITE-RESEAU.md).
 
 La vitesse du lien réseau affichée dans les informations de la carte n'est pas le débit Internet. Les mesures ICMP peuvent être filtrées. Le test de débit contacte Cloudflare et transfère des données de test. Voir [DASHBOARD.md](DASHBOARD.md) pour les détails.
 
@@ -77,6 +77,8 @@ powershell -ExecutionPolicy Bypass -File .\Boost-Connexion.ps1 -MeasureOnly
 | `Boost-Connexion.ps1` | Le script (mesure, optimisation, rapport) |
 | `LISEZMOI.txt` | Mode d'emploi court |
 | `DIAGNOSTIC-Reseau.bat` | Lance le diagnostic réseau en lecture seule |
+| `Diagnostic-Intelligent.ps1` | Diagnostic guidé Wi-Fi/Ethernet, passerelle et DNS |
+| `Network-Diagnostics.psm1` | Moteur de diagnostic réseau en lecture seule |
 | `Diagnostic-Reseau.ps1` | Collecte les informations réseau locales |
 | `SUIVRE-Connexion.bat` | Lance le suivi de stabilité (1 minute, lecture seule) |
 | `Suivi-Connexion.ps1` | Mesure latence et pertes, export CSV |

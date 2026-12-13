@@ -156,6 +156,7 @@ function Get-NetworkSummary {
        <Separator Background="#2A3B4E" Margin="0,15,0,13"/>
        <TextBlock Text="RAPPORTS (LECTURE SEULE)" Foreground="#8194AA" FontSize="9" FontWeight="Bold"/>
        <Button x:Name="DiagButton" Content="Diagnostic réseau" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
+       <Button x:Name="SmartDiagButton" Content="Diagnostic intelligent Wi-Fi / Ethernet / DNS" Foreground="#07151A" Background="#65E0B0" Margin="0,7,0,0" FontWeight="Bold"/>
        <Button x:Name="FollowButton" Content="Suivi de stabilité (1 min)" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
        <Button x:Name="ReportButton" Content="Ouvrir le dernier rapport" Foreground="#DCE6F1" Background="#26384B" Margin="0,7,0,0"/>
       </StackPanel>
@@ -170,7 +171,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','SmartDiagButton','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -577,6 +578,7 @@ $c.BoostButton.add_Click({
 })
 $c.RevertButton.add_Click({ Start-ToolWindow -Script 'Boost-Connexion.ps1' -Extra '-Revert' -Admin })
 $c.DiagButton.add_Click({ Start-ToolWindow -Script 'Diagnostic-Reseau.ps1' })
+$c.SmartDiagButton.add_Click({ Start-ToolWindow -Script 'Diagnostic-Intelligent.ps1' })
 $c.FollowButton.add_Click({ Start-ToolWindow -Script 'Suivi-Connexion.ps1' })
 $c.ReportButton.add_Click({
   $desktop = [Environment]::GetFolderPath('Desktop')
