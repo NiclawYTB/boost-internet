@@ -38,3 +38,21 @@ Describe 'Dashboard XAML structure' {
     $script:DashboardSource | Should -Match "Show-DashboardPage 'Tools'"
   }
 }
+
+
+Describe 'Home dashboard quick metrics' {
+  It 'creates four live summary cards and refreshes them from recent samples' {
+    $script:DashboardSource | Should -Match 'New-HomeMetricCard'
+    $script:DashboardSource | Should -Match 'function Update-HomeMetrics'
+    $script:DashboardSource | Should -Match 'Select-Object -Last 30'
+    $script:DashboardSource | Should -Match 'Update-HomeMetrics'
+    foreach ($name in @('HomeMetricPing','HomeMetricLoss','HomeMetricGateway','HomeMetricSamples')) {
+      $script:DashboardSource | Should -Match ([regex]::Escape('$script:' + $name))
+    }
+  }
+
+  It 'changes the home action state while monitoring is active' {
+    $script:DashboardSource | Should -Match 'Diagnostic en cours'
+    $script:DashboardSource | Should -Match 'Relancer le diagnostic'
+  }
+}
