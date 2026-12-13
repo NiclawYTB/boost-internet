@@ -175,13 +175,13 @@ foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','Gatew
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
-$gatewayAddress = Get-DefaultGateway
-$network = Get-NetworkSummary
-$c.AdapterName.Text = $network.Name
-$c.LinkSpeed.Text = $network.Link
-$c.IpAddress.Text = $network.IPv4
-$c.DnsServers.Text = $network.Dns
-$c.GatewaySub.Text = if ($gatewayAddress) { "Passerelle : $gatewayAddress" } else { 'Passerelle non détectée' }
+# Les informations système sont chargées en arrière-plan pour afficher la fenêtre sans attendre NetAdapter/IP.
+$script:GatewayAddress = $null
+$c.AdapterName.Text = 'Détection en arrière-plan...'
+$c.LinkSpeed.Text = '—'
+$c.IpAddress.Text = '—'
+$c.DnsServers.Text = '—'
+$c.GatewaySub.Text = 'Détection de la passerelle...'
 
 $script:Samples = New-Object System.Collections.ArrayList
 $script:Sent = 0
@@ -230,6 +230,43 @@ function Start-AsyncJob {
   foreach ($a in $Arguments) { [void]$ps.AddArgument($a) }
   $handle = $ps.BeginInvoke()
   [void]$script:Jobs.Add([pscustomobject]@{ PS = $ps; Handle = $handle; OnDone = $OnDone })
+}
+
+# Initialisation reseau asynchrone : le dashboard peut s'afficher immediatement.
+$networkBootstrap = @'
+$adapter = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.HardwareInterface } | Select-Object -First 1
+if (-not $adapter) { $adapter = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | Select-Object -First 1 }
+if (-not $adapter) {
+    [pscustomobject]@{ Name = 'Aucune carte active'; Link = '—'; IPv4 = '—'; Dns = '—'; Gateway = $null }
+} else {
+    $ip = Get-NetIPConfiguration -InterfaceIndex $adapter.ifIndex -ErrorAction SilentlyContinue
+    $ipv4 = @($ip.IPv4Address | ForEach-Object { $_.IPAddress }) -join ', '
+    $dns = @((Get-DnsClientServerAddress -InterfaceIndex $adapter.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses) -join ', '
+    $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+        Where-Object { $_.NextHop -and $_.NextHop -ne '0.0.0.0' } |
+        Sort-Object RouteMetric, InterfaceMetric | Select-Object -First 1
+    [pscustomobject]@{
+        Name = [string]$adapter.Name
+        Link = [string]$adapter.LinkSpeed
+        IPv4 = if ($ipv4) { $ipv4 } else { 'Non attribuée' }
+        Dns = if ($dns) { $dns } else { 'Non disponible' }
+        Gateway = if ($route) { [string]$route.NextHop } else { $null }
+    }
+}
+'@
+Start-AsyncJob -Script $networkBootstrap -Arguments @() -OnDone {
+    param($result, $err)
+    if ($err -or -not $result) {
+        $c.AdapterName.Text = 'Détection indisponible'
+        $c.GatewaySub.Text = 'Passerelle non détectée'
+        return
+    }
+    $c.AdapterName.Text = $result.Name
+    $c.LinkSpeed.Text = $result.Link
+    $c.IpAddress.Text = $result.IPv4
+    $c.DnsServers.Text = $result.Dns
+    $script:GatewayAddress = $result.Gateway
+    $c.GatewaySub.Text = if ($script:GatewayAddress) { 'Passerelle : ' + $script:GatewayAddress } else { 'Passerelle non détectée' }
 }
 $script:PollTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:PollTimer.Interval = [TimeSpan]::FromMilliseconds(150)
@@ -404,7 +441,7 @@ function Start-PingMeasure {
   $timeout = if ($script:GamingMode) { 700 } else { 900 }
   $t = [pscustomobject]@{ Time = Get-Date; Target = $script:PingTarget; Gaming = $script:GamingMode; Net = $null; Gw = $null }
   try { $t.Net = $script:PingerNet.SendPingAsync($script:PingTarget, $timeout) } catch { $t.Net = $null }
-  if ($gatewayAddress -and -not $script:GamingMode) { try { $t.Gw = $script:PingerGw.SendPingAsync($gatewayAddress, 900) } catch { $t.Gw = $null } }
+  if ($script:GatewayAddress -and -not $script:GamingMode) { try { $t.Gw = $script:PingerGw.SendPingAsync($script:GatewayAddress, 900) } catch { $t.Gw = $null } }
   $script:PingTasks = $t
 }
 function Read-PingTask($task) {
