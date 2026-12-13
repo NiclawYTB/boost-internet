@@ -128,3 +128,7 @@ MIT, voir [LICENSE](LICENSE).
 - **Contrôle après changement** : si la résolution des sites échoue ou devient plus lente, les anciens DNS sont remis automatiquement.
 - **PC d'entreprise** (joint à un domaine) : le DNS n'est jamais modifié, pour ne pas casser l'accès aux serveurs internes.
 - Le rapport liste ce qui a été appliqué, ce qui ne l'a pas été et pourquoi, et le comparatif des DNS testés.
+
+## Version client (BoostInternet-Client.exe)
+
+Version simplifiée du tableau de bord, à donner à un proche : pas de test de débit intégré, pas d'outils de diagnostic ni de recommandations. Un bouton « Speedtest » ouvre speedtest.net. Elle garde la surveillance du ping, le score réseau, les détails de la carte réseau, ainsi que Booster / Annuler. Construction : `Build-Client-Exe.ps1` (source : `Dashboard-Client.ps1`).
