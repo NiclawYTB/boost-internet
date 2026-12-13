@@ -9,7 +9,7 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 
 ## Version .exe (tout-en-un)
 
-Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit de 10 s avec compteur MB/s en temps réel, booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
+Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit de 10 s avec compteur Mbit/s en temps réel, booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
 
 L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows. À chaque tag Git `v*`, GitHub Actions compile l'exe sur Windows et publie le binaire ainsi que son empreinte SHA-256 dans une Release. Le binaire compilé n'est pas conservé dans le dépôt.
 
@@ -128,3 +128,7 @@ MIT, voir [LICENSE](LICENSE).
 - **Contrôle après changement** : si la résolution des sites échoue ou devient plus lente, les anciens DNS sont remis automatiquement.
 - **PC d'entreprise** (joint à un domaine) : le DNS n'est jamais modifié, pour ne pas casser l'accès aux serveurs internes.
 - Le rapport liste ce qui a été appliqué, ce qui ne l'a pas été et pourquoi, et le comparatif des DNS testés.
+
+## Version client (BoostInternet-Client.exe)
+
+Version simplifiée du tableau de bord, à donner à un proche : pas de test de débit intégré, pas d'outils de diagnostic ni de recommandations. Un bouton « Speedtest » ouvre speedtest.net. Elle garde la surveillance du ping, le score réseau, les détails de la carte réseau, ainsi que Booster / Annuler. Construction : `Build-Client-Exe.ps1` (source : `Dashboard-Client.ps1`).

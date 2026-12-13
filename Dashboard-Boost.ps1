@@ -122,7 +122,7 @@ function Get-NetworkSummary {
      <Border Background="#121D2B" BorderBrush="#26384B" BorderThickness="1" CornerRadius="14" Padding="18" Margin="10,0,0,12">
       <StackPanel>
        <StackPanel Orientation="Horizontal"><TextBlock Text="Test de débit en direct" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="10 SECONDES" Foreground="#5AB4FF" FontSize="9" FontWeight="Bold" VerticalAlignment="Center" Margin="9,2,0,0"/></StackPanel>
-       <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><TextBlock x:Name="LiveSpeedValue" Text="—" FontSize="38" FontWeight="SemiBold"/><TextBlock Text="MB/s" Foreground="#8FA1B7" FontSize="13" VerticalAlignment="Bottom" Margin="8,0,0,8"/></StackPanel>
+       <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><TextBlock x:Name="LiveSpeedValue" Text="—" FontSize="38" FontWeight="SemiBold"/><TextBlock Text="Mbit/s" Foreground="#8FA1B7" FontSize="13" VerticalAlignment="Bottom" Margin="8,0,0,8"/></StackPanel>
        <TextBlock x:Name="LiveSpeedSub" Text="4 connexions en parallèle, comme les sites de speedtest. Le début du test est écarté du résultat." Foreground="#8194AA" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,8"/>
        <ProgressBar x:Name="LiveSpeedProgress" Minimum="0" Maximum="10" Height="5" Foreground="#5AB4FF" Background="#1B2C3D" BorderThickness="0"/>
        <Border Background="#0A1420" BorderBrush="#203247" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,10,0,0"><Canvas x:Name="SpeedChart" Height="120" ClipToBounds="True"/></Border>
@@ -424,11 +424,11 @@ function Draw-PingChart {
 
 function Draw-SpeedChart {
   $st = $script:SpeedState
-  $vals = if ($st) { $st.Series.ToArray() } else { @() }
+  $vals = if ($st) { @($st.Series.ToArray() | ForEach-Object { [double]$_ * 8 }) } else { @() }
   $max = 0.0
   foreach ($v in $vals) { if ([double]$v -gt $max) { $max = [double]$v } }
-  $scale = [Math]::Max(5, [Math]::Ceiling(($max * 1.25) / 5) * 5)
-  Draw-Series -Canvas $script:Controls.SpeedChart -Values $vals -Slots 51 -MaxValue $scale -Unit 'MB/s' -Hex '#5AB4FF' -RightAligned $false -LeftText '0 s' -RightText '10 s' -ShowAverage $false -Decimals 1
+  $scale = [Math]::Max(50, [Math]::Ceiling(($max * 1.25) / 50) * 50)
+  Draw-Series -Canvas $script:Controls.SpeedChart -Values $vals -Slots 51 -MaxValue $scale -Unit 'Mbit/s' -Hex '#5AB4FF' -RightAligned $false -LeftText '0 s' -RightText '10 s' -ShowAverage $false -Decimals 0
 }
 
 # Ping asynchrone (SendPingAsync) : aucune tache de fond ni runspace a creer a chaque mesure.
@@ -458,8 +458,8 @@ $script:SpeedState = $null
 function Update-LiveSpeedUi {
   $st = $script:SpeedState
   $now = [double]$st.NowMBps
-  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $now)
-  $script:Controls.LiveSpeedSub.Text = ('{0:N0} Mbps  ·  {1:N1} s / {2} s' -f ($now * 8), [double]$st.Elapsed, $st.Duration)
+  $script:Controls.LiveSpeedValue.Text = ('{0:N0}' -f ($now * 8))
+  $script:Controls.LiveSpeedSub.Text = ('{0:N1} Mo/s  ·  {1:N1} s / {2} s' -f $now, [double]$st.Elapsed, $st.Duration)
   $script:Controls.LiveSpeedProgress.Value = [Math]::Min([double]$st.Duration, [double]$st.Elapsed)
   Draw-SpeedChart
 }
@@ -475,8 +475,8 @@ function Complete-LiveSpeed {
     return
   }
   $r = $st.Result
-  $script:Controls.LiveSpeedValue.Text = ('{0:N1}' -f $r.AverageMBs)
-  $script:Controls.LiveSpeedSub.Text = ('Débit soutenu · {0:N0} Mbps' -f $r.AverageMbits) + "`n" + ('Pic {0:N1} MB/s ({1:N0} Mbps) · {2:N0} Mo en {3:N1} s' -f $r.PeakMBs, $r.PeakMbits, $r.TotalMB, $r.Seconds)
+  $script:Controls.LiveSpeedValue.Text = ('{0:N0}' -f $r.AverageMbits)
+  $script:Controls.LiveSpeedSub.Text = ('Débit soutenu · {0:N1} Mo/s' -f $r.AverageMBs) + "`n" + ('Pic {0:N0} Mbit/s ({1:N1} Mo/s) · {2:N0} Mo en {3:N1} s' -f $r.PeakMbits, $r.PeakMBs, $r.TotalMB, $r.Seconds)
   Draw-SpeedChart
 }
 
