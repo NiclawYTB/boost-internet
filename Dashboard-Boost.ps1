@@ -73,7 +73,7 @@ function Get-NetworkSummary {
    </Border>
   </Grid>
   <Grid Grid.Row="1" Margin="0,0,0,18">
-   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
    <Border Grid.Column="0" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="0,0,9,0">
     <StackPanel><TextBlock Text="PING INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="InternetPing" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="ms" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="7,0,0,6"/></StackPanel><TextBlock x:Name="InternetSub" Text="Cible : 1.1.1.1" Foreground="#8194AA" FontSize="10" Margin="0,4,0,0"/></StackPanel>
    </Border>
@@ -86,7 +86,11 @@ function Get-NetworkSummary {
 
     <Border Grid.Column="3" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="19" Margin="9,0,0,0">
      <StackPanel><TextBlock Text="SCORE RÉSEAU" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><StackPanel Orientation="Horizontal" Margin="0,7,0,0"><TextBlock x:Name="NetworkScoreValue" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="/100" Foreground="#8FA1B7" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/></StackPanel><TextBlock x:Name="NetworkScoreGrade" Text="En attente" Foreground="#65E0B0" FontSize="10" Margin="0,4,0,0"/><TextBlock x:Name="NetworkScoreCoverage" Text="Aucune mesure" Foreground="#8194AA" FontSize="9" Margin="0,3,0,0"/></StackPanel>
-    </Border>  </Grid>
+    </Border>
+   <Border Grid.Column="4" Background="#142333" BorderBrush="#26384B" BorderThickness="1" CornerRadius="12" Padding="14" Margin="9,0,0,0">
+    <StackPanel><TextBlock Text="DÉBIT INTERNET" Foreground="#8FA1B7" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="NetworkSpeedValue" Text="— / —" FontSize="21" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock x:Name="NetworkSpeedSub" Text="Down / Up Mbps" Foreground="#8194AA" FontSize="9" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+   </Border>
+  </Grid>
   <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid MinHeight="470">
     <Grid.ColumnDefinitions><ColumnDefinition Width="2.05*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
@@ -171,7 +175,7 @@ function Get-NetworkSummary {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [System.Windows.Markup.XamlReader]::Load($reader)
 $script:Controls = @{}
-foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','SmartDiagButton','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
+foreach ($name in @('StatusDot','StatusText','InternetPing','InternetSub','GatewayPing','GatewaySub','LossValue','LossSub','SmartDiagButton','NetworkScoreValue','NetworkScoreGrade','NetworkScoreCoverage','NetworkSpeedValue','NetworkSpeedSub','NetworkRecommendations','ChartScale','PingChart','MinPing','AvgPing','MaxPing','JitterValue','AdapterName','LinkSpeed','IpAddress','DnsServers','StartButton','StopButton','TargetHost','GamingButton','SpeedTestButton','SpeedResult','ExportButton','LastUpdate','BoostButton','RevertButton','DiagButton','FollowButton','ReportButton','LiveSpeedValue','LiveSpeedSub','LiveSpeedProgress','SpeedChart','LiveSpeedButton')) {
   $script:Controls[$name] = $window.FindName($name)
 }
 $c = $script:Controls
@@ -568,17 +572,27 @@ function Complete-SpeedTest {
   param($r, $err)
   $script:SpeedBusy = $false
   $script:Controls.SpeedTestButton.IsEnabled=$true
-  if($err -or -not $r){$script:Controls.SpeedResult.Text='Échec du test : '+$err;return}
+  if($err -or -not $r){
+    $script:Controls.SpeedResult.Text='Échec du test : '+$err
+    $script:Controls.NetworkSpeedValue.Text='N/D'
+    $script:Controls.NetworkSpeedSub.Text='Test indisponible · réessaie plus tard'
+    return
+  }
   $result = if ($r.Result) { $r.Result } else { $r }
   $script:Controls.SpeedResult.Text=("Down {0:N1} Mbps (médiane, {1:N1}-{2:N1})`nUp {3:N1} Mbps (médiane, {4:N1}-{5:N1})`n{6} passages • historique sauvegardé" -f $result.DownloadMbps,$result.DownloadMinMbps,$result.DownloadMaxMbps,$result.UploadMbps,$result.UploadMinMbps,$result.UploadMaxMbps,$result.Runs)
-  $script:LatestDownloadMbps = [double]$r.DownloadMbps
-  $script:LatestUploadMbps = [double]$r.UploadMbps
+  # Utilise le résultat normalisé (r.Result si le runspace renvoie un wrapper).
+  $script:LatestDownloadMbps = [double]$result.DownloadMbps
+  $script:LatestUploadMbps = [double]$result.UploadMbps
+  $script:Controls.NetworkSpeedValue.Text = ('{0:N0} / {1:N0}' -f $result.DownloadMbps,$result.UploadMbps)
+  $script:Controls.NetworkSpeedSub.Text = ('Mbps descendant / montant · {0}' -f (Get-Date -Format 'HH:mm'))
   Update-NetworkScore
 }
 $c.SpeedTestButton.add_Click({
   if(-not $script:SpeedBusy){
     $script:SpeedBusy=$true
     $c.SpeedTestButton.IsEnabled=$false
+    $c.NetworkSpeedValue.Text='…'
+    $c.NetworkSpeedSub.Text='Test en cours · 3 passages'
     $c.SpeedResult.Text='3 passages en cours... environ 39 Mo de données seront transférés.'
     Start-AsyncJob -Script 'param($m,$b) Import-Module $m -Force; Import-Module $b -Force; Invoke-BoostReliableBenchmark -Runs 3 -DownloadMegabytes 10 -UploadMegabytes 3' -Arguments @($script:ModulePath,$script:BenchmarkModulePath) -OnDone { param($r, $err) Complete-SpeedTest $r $err }
   }
