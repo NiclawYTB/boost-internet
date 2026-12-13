@@ -1,0 +1,2 @@
+f4cb3fd32a7529119314fe939b87d3465e0e3b6561466644e8cf9f6b65ec4bc6 *BoostInternet.exe
+7e4fc5c7a9c888ca7fb530968a241a0303deb0678c7c17a3221dfe0d43ec648f *BoostInternet-Client.exe

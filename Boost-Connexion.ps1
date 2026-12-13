@@ -23,6 +23,10 @@ if (-not $MeasureOnly -and -not (Test-Admin)) {
 
 $Domains = 'google.com','youtube.com','amazon.fr','leboncoin.fr','vinted.fr','facebook.com','instagram.com','netflix.com','lemonde.fr','wikipedia.org','twitch.tv','orange.fr'
 $Pages   = 'https://www.wikipedia.org','https://www.lemonde.fr','https://www.cloudflare.com','https://www.google.com','https://www.vinted.fr','https://www.orange.fr'
+$AdvBackup = Join-Path $BackupDir 'sauvegarde-carte.json'
+# Reglages d'economie d'energie du pilote de la carte filaire (nom technique, independant de la langue).
+# Seuls ceux qui existent ET sont actives (1) sont coupes ; la valeur d'origine est sauvegardee puis restauree par Annuler.
+$AdvPowerKeywords = @('*EEE','EnableGreenEthernet','GreenEthernet','PowerSavingMode','GigaLite','ULPMode')
 $DoKey   = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config'
 $Candidates = @(
   @{ Label = 'Cloudflare'; Server = '1.1.1.1' },
@@ -249,6 +253,71 @@ function Restore-AdapterDns($state) {
   return $true
 }
 
+# ---------- Reglages d'economie d'energie du pilote (carte filaire) ----------
+
+function Get-WiredAdapters($ads) {
+  @($ads | Where-Object { $_.PhysicalMediaType -match '802\.3' -or $_.MediaType -match '802\.3' })
+}
+function Test-LinkAlive([string]$AdapterName) {
+  $deadline = (Get-Date).AddSeconds(30)
+  while ((Get-Date) -lt $deadline) {
+    $a = Get-NetAdapter -Name $AdapterName -ErrorAction SilentlyContinue
+    if ($a -and $a.Status -eq 'Up') { break }
+    Start-Sleep -Seconds 1
+  }
+  $png = New-Object Net.NetworkInformation.Ping
+  foreach ($i in 1..8) {
+    foreach ($h in '1.1.1.1','8.8.8.8') {
+      try { if ($png.Send($h, 1500).Status -eq 'Success') { return $true } } catch {}
+    }
+    Start-Sleep -Seconds 1
+  }
+  return $false
+}
+function Set-AdvancedValues($Items) {
+  # $Items : objets avec adapter, keyword, value. Un seul redemarrage de carte par carte.
+  $names = @()
+  foreach ($it in $Items) {
+    Set-NetAdapterAdvancedProperty -Name $it.adapter -RegistryKeyword $it.keyword -RegistryValue ([string]$it.value) -NoRestart -ErrorAction Stop
+    if ($names -notcontains $it.adapter) { $names += $it.adapter }
+  }
+  foreach ($n in $names) { Restart-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
+}
+function Read-AdvBackup {
+  if (-not (Test-Path $AdvBackup)) { return @() }
+  try { return @((Get-Content $AdvBackup -Raw | ConvertFrom-Json -ErrorAction Stop).items) } catch { return $null }
+}
+function Save-AdvBackup($Items) {
+  if (-not (Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null }
+  [ordered]@{ date = (Get-Date -Format s); items = @($Items) } | ConvertTo-Json -Depth 4 | Set-Content -Path $AdvBackup -Encoding UTF8
+}
+function Restore-AdvancedSettings {
+  # Remet les valeurs d'origine. Retourne $true si tout est restaure (ou s'il n'y avait rien).
+  $items = Read-AdvBackup
+  if ($null -eq $items) { Write-Warning "Sauvegarde des reglages de carte illisible : $AdvBackup"; return $false }
+  if ($items.Count -eq 0) { return $true }
+  $ok = $true; $toSet = @()
+  foreach ($it in $items) {
+    $p = Get-NetAdapterAdvancedProperty -Name $it.adapter -RegistryKeyword $it.keyword -ErrorAction SilentlyContinue
+    if (-not $p) { Write-Warning "Reglage de carte introuvable : $($it.adapter) / $($it.keyword)"; $ok = $false; continue }
+    if (([string]($p.RegistryValue -join ',')) -ne [string]$it.value) { $toSet += $it }
+  }
+  try { if ($toSet.Count) { Set-AdvancedValues $toSet } } catch { Write-Warning "Impossible de restaurer les reglages de carte : $($_.Exception.Message)"; return $false }
+  foreach ($it in $toSet) {
+    $after = $null
+    foreach ($try in 1..10) {
+      $p = Get-NetAdapterAdvancedProperty -Name $it.adapter -RegistryKeyword $it.keyword -ErrorAction SilentlyContinue
+      if ($p) { $after = [string]($p.RegistryValue -join ',') }
+      if ($after -eq [string]$it.value) { break }
+      Start-Sleep -Milliseconds 500
+    }
+    if ($after -ne [string]$it.value) { Write-Warning "Valeur non restauree : $($it.adapter) / $($it.keyword) (actuelle $after, attendue $($it.value))"; $ok = $false }
+    else { Write-Host "  Reglage de carte restaure : $($it.adapter) / $($it.name)" }
+  }
+  if ($ok) { Move-Item $AdvBackup ($AdvBackup + '.restaure') -Force }
+  return $ok
+}
+
 function Invoke-Boost {
   $ads = @(Get-RealAdapters)
   if ($ads.Count -eq 0) { throw "Aucune carte reseau active trouvee." }
@@ -321,6 +390,54 @@ function Invoke-Boost {
     }
   }
 
+  # --- Economie d'energie du pilote de la carte filaire (EEE, Ethernet vert, etc.) ---
+  try {
+    $kept = Read-AdvBackup
+    if ($null -eq $kept) { throw "sauvegarde existante illisible, reglages de carte non modifies" }
+    $kept = @($kept)
+    $newItems = @()
+    foreach ($a in (Get-WiredAdapters $ads)) {
+      foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue)) {
+        if ($AdvPowerKeywords -notcontains $p.RegistryKeyword) { continue }
+        if ([string]($p.RegistryValue -join ',') -ne '1') { continue }
+        if (@($p.ValidRegistryValues) -and (@($p.ValidRegistryValues) -notcontains '0')) { continue }
+        $newItems += [pscustomobject]@{ adapter = $a.Name; keyword = $p.RegistryKeyword; name = $p.DisplayName; value = '1' }
+      }
+    }
+    if ($newItems.Count -eq 0) {
+      $info.Skipped += "Reglages d'economie d'energie du pilote de la carte : rien a changer (absents ou deja coupes)"
+    } else {
+      # Sauvegarde d'abord (on garde la toute premiere valeur d'origine si elle existe deja).
+      $all = @($kept)
+      foreach ($n in $newItems) { if (-not ($all | Where-Object { $_.adapter -eq $n.adapter -and $_.keyword -eq $n.keyword })) { $all += $n } }
+      Save-AdvBackup $all
+      $changed = $false
+      try {
+        Write-Host "  Reglages d'economie d'energie de la carte (coupure de liaison de quelques secondes)..."
+        $zero = @($newItems | ForEach-Object { [pscustomobject]@{ adapter = $_.adapter; keyword = $_.keyword; name = $_.name; value = '0' } })
+        Set-AdvancedValues $zero
+        $changed = $true
+        $alive = $true
+        foreach ($n in @($newItems | Select-Object -ExpandProperty adapter -Unique)) { if (-not (Test-LinkAlive $n)) { $alive = $false } }
+        if (-not $alive) { throw "la connexion ne revenait pas apres le changement" }
+        $info.Applied += "Pilote de la carte : economie d'energie coupee (" + (($newItems | ForEach-Object { $_.name }) -join ', ') + ")"
+        Write-Host "  Economie d'energie du pilote de la carte desactivee."
+      } catch {
+        $why = $_.Exception.Message
+        if ($changed) {
+          Write-Host "  Retour automatique des reglages de carte : $why" -ForegroundColor Yellow
+          Restore-AdvancedSettings | Out-Null
+        } else {
+          Remove-Item $AdvBackup -Force -ErrorAction SilentlyContinue
+          if (@($kept).Count) { Save-AdvBackup $kept }
+        }
+        $info.Skipped += "Reglages de la carte : annules automatiquement ($why)"
+      }
+    }
+  } catch {
+    $info.Skipped += "Reglages de la carte : non appliques ($($_.Exception.Message))"
+  }
+
   # --- Partage P2P de Windows Update ---
   try {
     if (-not (Test-Path $DoKey)) { New-Item -Path $DoKey -Force | Out-Null }
@@ -337,7 +454,13 @@ function Invoke-Boost {
 
 function Invoke-Restore {
   $file = Get-ExistingBackup
-  if (-not $file) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow; return $true }
+  $advDone = $true
+  if (Test-Path $AdvBackup) { $advDone = Restore-AdvancedSettings }
+  if (-not $file) {
+    if (-not (Test-Path $AdvBackup) -and $advDone -and -not (Test-Path ($AdvBackup + '.restaure'))) { Write-Host "Aucune sauvegarde trouvee : rien a annuler." -ForegroundColor Yellow }
+    elseif ($advDone) { Write-Host "Tous les reglages sauvegardes ont ete restaures." -ForegroundColor Green }
+    return $advDone
+  }
   try {
     $bk = Get-Content $file -Raw | ConvertFrom-Json -ErrorAction Stop
     if ($null -eq $bk.adapters) { throw "la sauvegarde ne contient aucune liste de cartes reseau valide" }
@@ -346,7 +469,7 @@ function Invoke-Restore {
     Write-Host "Le fichier est conserve : $file" -ForegroundColor Yellow
     return $false
   }
-  $restoreFailed = $false
+  $restoreFailed = (-not $advDone)
   foreach ($b in $bk.adapters) {
     try {
       if (Restore-AdapterDns $b) { Write-Host "  DNS restaure : $($b.name)" }

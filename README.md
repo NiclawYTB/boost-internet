@@ -29,6 +29,7 @@ Trois choses, rien d'autre :
 | Réglage | Effet |
 |---|---|
 | DNS → le plus rapide mesuré sur ton réseau parmi Cloudflare `1.1.1.1`, Google `8.8.8.8` et Quad9 `9.9.9.9` | Résolution des noms de sites plus rapide. Le DNS n'est changé que s'il est nettement plus rapide que l'actuel |
+| Économie d'énergie du pilote de la carte filaire coupée (EEE, Ethernet vert, Gigabit Lite, Power Saving Mode, si présents et activés) | Moins de variations de latence quand la liaison se met en veille. La carte redémarre (coupure de quelques secondes) ; retour automatique si la connexion ne revient pas ; « Annuler » remet les valeurs d'origine |
 | Économie d'énergie de la carte réseau désactivée | Évite les micro-coupures et la latence au réveil |
 | Partage P2P de Windows Update coupé | Ta connexion n'envoie plus de mises à jour à d'autres PC |
 

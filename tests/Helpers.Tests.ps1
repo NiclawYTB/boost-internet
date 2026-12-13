@@ -98,3 +98,22 @@ Describe 'launch scripts' {
     }
   }
 }
+
+Describe 'Boost-Connexion adapter driver power settings' {
+  BeforeAll { $script:Src = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\Boost-Connexion.ps1') -Raw }
+
+  It 'only touches a short whitelist of power-saving keywords' {
+    $script:Src | Should -Match "\`$AdvPowerKeywords = @\('\*EEE','EnableGreenEthernet','GreenEthernet','PowerSavingMode','GigaLite','ULPMode'\)"
+  }
+  It 'saves the original values before changing them and can restore them' {
+    $script:Src.IndexOf('Save-AdvBackup $all') | Should -BeLessThan $script:Src.IndexOf('Set-AdvancedValues $zero')
+    $script:Src | Should -Match 'function Restore-AdvancedSettings'
+  }
+  It 'rolls back automatically when the link does not come back' {
+    $script:Src | Should -Match 'Test-LinkAlive'
+    $script:Src | Should -Match 'Retour automatique des reglages de carte'
+  }
+  It 'Revert restores the adapter settings' {
+    $script:Src | Should -Match '(?s)function Invoke-Restore.*Restore-AdvancedSettings'
+  }
+}
