@@ -9,7 +9,7 @@ Un script Windows qui **mesure ta connexion avant/après**, applique quelques r�
 
 ## Version .exe (tout-en-un)
 
-Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit de 10 s avec compteur MB/s en temps réel, booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
+Télécharge **`BoostInternet.exe`** depuis la page [Releases](https://github.com/NiclawYTB/boost-internet/releases) et double-clique dessus. Il ouvre directement le tableau de bord, qui regroupe tout dans une seule fenêtre : surveillance en direct, test de débit de 10 s avec compteur Mbit/s en temps réel, booster la connexion, annuler les réglages, diagnostic réseau, suivi de stabilité et ouverture du dernier rapport. Les scripts sont embarqués dans l'exe, rien à extraire ni à installer.
 
 L'exe n'est pas signé : Windows SmartScreen ou ton antivirus peuvent afficher un avertissement. Les sources sont dans ce dépôt (`launcher/BoostInternet.cs`) et tu peux le reconstruire toi-même avec `Build-Exe.ps1`, qui utilise le compilateur C# fourni avec Windows. À chaque tag Git `v*`, GitHub Actions compile l'exe sur Windows et publie le binaire ainsi que son empreinte SHA-256 dans une Release. Le binaire compilé n'est pas conservé dans le dépôt.
 

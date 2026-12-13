@@ -13,7 +13,7 @@ Le tableau de bord utilise Windows PowerShell 5.1 et WPF, intégrés à Windows.
 - Interface sombre retravaillée, cartes de statistiques, panneaux distincts et zone de contenu défilante pour les fenêtres plus petites.
 - Informations locales sur la carte réseau, la vitesse du lien, l'adresse IPv4 et les DNS.
 - Mode Gaming : mesures plus fréquentes vers la cible choisie, avec moins de trafic de diagnostic local.
-- **Test de débit en direct (10 s)** : 4 connexions en parallèle vers Cloudflare, compteur MB/s en temps réel et courbe. Comme les sites de speedtest, le début du test (montée en puissance TCP, 2 s) est écarté de la moyenne ; le résultat affiche le débit soutenu, le pic et le volume transféré (de quelques centaines de Mo à plus de 1 Go selon ta connexion). Bouton « Arrêter » pour interrompre.
+- **Test de débit en direct (10 s)** : 4 connexions en parallèle vers Cloudflare, compteur Mbit/s en temps réel et courbe. Comme les sites de speedtest, le début du test (montée en puissance TCP, 2 s) est écarté de la moyenne ; le résultat affiche le débit soutenu, le pic et le volume transféré (de quelques centaines de Mo à plus de 1 Go selon ta connexion). Bouton « Arrêter » pour interrompre.
 - Graphique du ping : aire dégradée, moyenne en pointillés, pertes marquées en rouge, dernière valeur affichée.
 - Test de débit rapide descendant et montant via Cloudflare, lancé uniquement au clic. Le test transfère environ 7 Mo au total (5 Mo reçus et 2 Mo envoyés sous forme de données aléatoires). Le résultat s'affiche en Mbps et en MB/s (1 MB/s = 8 Mbps), comme les tests de débit courants.
 - Export CSV de l'historique des mesures sur le Bureau.
