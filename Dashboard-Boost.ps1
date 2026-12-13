@@ -214,6 +214,41 @@ $script:OptimizeButton.Padding = '18,16'; $script:OptimizeButton.VerticalAlignme
 $heroGrid.Children.Add($heroText) | Out-Null; $heroGrid.Children.Add($script:OptimizeButton) | Out-Null
 $hero.Child = $heroGrid; $home.Children.Add($hero) | Out-Null
 
+# Indicateurs rapides de la session, mis à jour à chaque mesure.
+$homeMetrics = New-Object System.Windows.Controls.Grid
+$homeMetrics.Margin = '0,0,0,14'
+for($i=0;$i -lt 4;$i++) { $homeMetrics.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition -Property @{Width='*'})) | Out-Null }
+function New-HomeMetricCard {
+  param([string]$Title,[string]$Initial,[string]$Hint)
+  $card = New-Object System.Windows.Controls.Border
+  $card.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#121D2B')
+  $card.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#26384B')
+  $card.BorderThickness = '1'; $card.CornerRadius = '11'; $card.Padding = '13'; $card.Margin = '0,0,9,0'
+  $stack = New-Object System.Windows.Controls.StackPanel
+  $titleBlock = New-Object System.Windows.Controls.TextBlock
+  $titleBlock.Text = $Title; $titleBlock.FontSize = 9; $titleBlock.FontWeight = 'Bold'
+  $titleBlock.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#8194AA')
+  $valueBlock = New-Object System.Windows.Controls.TextBlock
+  $valueBlock.Text = $Initial; $valueBlock.FontSize = 23; $valueBlock.FontWeight = 'SemiBold'
+  $valueBlock.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#E8F0F8')
+  $valueBlock.Margin = '0,6,0,2'
+  $hintBlock = New-Object System.Windows.Controls.TextBlock
+  $hintBlock.Text = $Hint; $hintBlock.FontSize = 9; $hintBlock.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#71859B')
+  $stack.Children.Add($titleBlock) | Out-Null; $stack.Children.Add($valueBlock) | Out-Null; $stack.Children.Add($hintBlock) | Out-Null
+  $card.Child = $stack
+  return [pscustomobject]@{Card=$card;Value=$valueBlock;Hint=$hintBlock}
+}
+$script:HomeMetricPing = New-HomeMetricCard 'PING MOYEN' '—' 'En attente de mesures'
+$script:HomeMetricLoss = New-HomeMetricCard 'PERTES DE PAQUETS' '—' 'Sur les 30 dernières mesures'
+$script:HomeMetricGateway = New-HomeMetricCard 'PASSERELLE' '—' 'Latence locale'
+$script:HomeMetricSamples = New-HomeMetricCard 'MESURES' '0' 'Dans cette session'
+$homeCards = @($script:HomeMetricPing,$script:HomeMetricLoss,$script:HomeMetricGateway,$script:HomeMetricSamples)
+for($i=0;$i -lt $homeCards.Count;$i++) {
+  [System.Windows.Controls.Grid]::SetColumn($homeCards[$i].Card,$i)
+  $homeMetrics.Children.Add($homeCards[$i].Card) | Out-Null
+}
+$home.Children.Add($homeMetrics) | Out-Null
+
 $scoreCard = New-Object System.Windows.Controls.Border
 $scoreCard.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#121D2B')
 $scoreCard.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#26384B')
@@ -505,6 +540,41 @@ $script:Worker.add_DoWork({
     $e.Result=[pscustomobject]@{Time=Get-Date;Target=$target;GamingMode=[bool]$gaming;InternetMs=$im;InternetStatus=$is;GatewayMs=$gm;GatewayStatus=$gs}
   } finally {$p.Dispose()}
 })
+
+function Update-HomeMetrics {
+  $recent = @($script:Samples | Select-Object -Last 30)
+  $validPing = @($recent | Where-Object {$_.InternetStatus -eq 'Success' -and $null -ne $_.InternetMs} | ForEach-Object {[double]$_.InternetMs})
+  if($validPing.Count) {
+    $avg = ($validPing | Measure-Object -Average).Average
+    $script:HomeMetricPing.Value.Text = ('{0:N1} ms' -f $avg)
+    $script:HomeMetricPing.Hint.Text = ('{0} réponses · {1} dernières mesures' -f $validPing.Count,$recent.Count)
+    $script:HomeMetricPing.Value.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($avg -lt 50){'#65E0B0'}elseif($avg -lt 100){'#F3C969'}else{'#FFB36B'}))
+  } else {
+    $script:HomeMetricPing.Value.Text = 'N/D'
+    $script:HomeMetricPing.Hint.Text = 'Aucune réponse ICMP'
+  }
+  if($recent.Count) {
+    $failed = @($recent | Where-Object {$_.InternetStatus -ne 'Success'}).Count
+    $lossPct = [Math]::Round(($failed / $recent.Count)*100,1)
+    $script:HomeMetricLoss.Value.Text = ('{0:N1} %' -f $lossPct)
+    $script:HomeMetricLoss.Hint.Text = ('{0} échec(s) / {1} mesures' -f $failed,$recent.Count)
+    $script:HomeMetricLoss.Value.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($lossPct -lt 1){'#65E0B0'}elseif($lossPct -lt 5){'#F3C969'}else{'#FFB36B'}))
+  } else {
+    $script:HomeMetricLoss.Value.Text = '—'
+    $script:HomeMetricLoss.Hint.Text = 'Sur les 30 dernières mesures'
+  }
+  $gatewaySamples = @($recent | Where-Object {$_.GatewayStatus -eq 'Success' -and $null -ne $_.GatewayMs} | ForEach-Object {[double]$_.GatewayMs})
+  if($gatewaySamples.Count) {
+    $gatewayAvg = ($gatewaySamples | Measure-Object -Average).Average
+    $script:HomeMetricGateway.Value.Text = ('{0:N1} ms' -f $gatewayAvg)
+    $script:HomeMetricGateway.Hint.Text = 'Moyenne vers la box / routeur'
+  } else {
+    $script:HomeMetricGateway.Value.Text = '—'
+    $script:HomeMetricGateway.Hint.Text = 'Non mesurée ou indisponible'
+  }
+  $script:HomeMetricSamples.Value.Text = [string]$script:Samples.Count
+  $script:HomeMetricSamples.Hint.Text = ('{0} mesure(s) au total dans la session' -f $script:Sent)
+}
 $script:Worker.add_RunWorkerCompleted({
   param($sender,$e)
   if($e.Error){$script:Controls.LastUpdate.Text="Erreur de mesure : $($e.Error.Exception.Message)";return}
@@ -558,6 +628,7 @@ $script:Worker.add_RunWorkerCompleted({
       $script:ScoreAdvice.Text = $scoreResult.Advice
     }
   }
+  Update-HomeMetrics
   Draw-PingChart
 })
 $script:Timer.add_Tick({if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}})
@@ -566,7 +637,7 @@ $c.StartButton.add_Click({
     $candidate=$c.TargetHost.Text.Trim()
     if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '\s'){[System.Windows.MessageBox]::Show('Entre une adresse IP ou un nom de domaine valide.','Boost Internet') | Out-Null;return}
     $script:PingTarget=$candidate;$c.InternetSub.Text='Cible : '+$script:PingTarget
-    $script:Samples.Clear();$script:Sent=0;$script:Lost=0
+    $script:Samples.Clear();$script:Sent=0;$script:Lost=0;Update-HomeMetrics
     $script:ScoreValue.Text='— / 100';$script:ScoreBar.Value=0
     $script:ScoreDescription.Text='Collecte en cours — le score sera calculé après plusieurs mesures.'
     $script:ScoreBreakdown.Text='Latence : — / 40 · Jitter : — / 30 · Pertes : — / 30'
@@ -576,7 +647,7 @@ $c.StartButton.add_Click({
     $c.ChartScale.Text='En attente'
     $c.StatusText.Text='Surveillance active'
     $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#62D6A5')
-    $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true
+    $c.StartButton.IsEnabled=$false;$c.StopButton.IsEnabled=$true;$script:OptimizeButton.Content='●  Diagnostic en cours';$script:OptimizeButton.IsEnabled=$false
     $c.LastUpdate.Text='Collecte des premières mesures...'
     $script:Timer.Start()
     if(-not $script:Worker.IsBusy){$script:Worker.RunWorkerAsync([pscustomobject]@{Gateway=$gatewayAddress;Target=$script:PingTarget;Gaming=$script:GamingMode})}
@@ -586,7 +657,7 @@ $c.StopButton.add_Click({
   $script:Timer.Stop()
   $c.StatusText.Text='Prêt à démarrer'
   $c.StatusDot.Fill=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#8291A5')
-  $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false
+  $c.StartButton.IsEnabled=$true;$c.StopButton.IsEnabled=$false;$script:OptimizeButton.Content='▶  Relancer le diagnostic';$script:OptimizeButton.IsEnabled=$true
   $c.LastUpdate.Text='Surveillance en pause'
 })
 $c.GamingButton.add_Click({
@@ -741,6 +812,7 @@ $c.ClearHistoryButton.add_Click({
     return
   }
   $script:Samples.Clear()
+  Update-HomeMetrics
   $script:Sent = 0
   $script:Lost = 0
   $script:ScoreValue.Text = '— / 100'
