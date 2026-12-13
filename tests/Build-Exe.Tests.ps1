@@ -2,7 +2,7 @@ Describe 'Build-Exe.ps1' {
     It 'embarque uniquement des scripts qui existent' {
         $root = Split-Path -Parent $PSScriptRoot
         $text = Get-Content -LiteralPath (Join-Path $root 'Build-Exe.ps1') -Raw
-        $m = [regex]::Match($text, '\$scripts\s*=\s*(.+)')
+        $m = [regex]::Match($text, '(?s)\$scripts\s*=\s*@\((.*?)\)')
         $m.Success | Should -BeTrue
         $names = [regex]::Matches($m.Groups[1].Value, "'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
         $names.Count | Should -BeGreaterThan 3
