@@ -812,9 +812,9 @@ $c.ClearHistoryButton.add_Click({
     return
   }
   $script:Samples.Clear()
-  Update-HomeMetrics
   $script:Sent = 0
   $script:Lost = 0
+  Update-HomeMetrics
   $script:ScoreValue.Text = '— / 100'
   $script:ScoreBar.Value = 0
   $script:ScoreDescription.Text = 'Historique effacé — relance une mesure pour recalculer le score.'
